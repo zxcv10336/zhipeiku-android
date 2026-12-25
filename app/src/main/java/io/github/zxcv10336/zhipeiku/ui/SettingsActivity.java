@@ -118,7 +118,7 @@ public class SettingsActivity extends FragmentActivity {
             llm.test((r, err) -> runOnUiThread(() -> result.setText(err != null ? "失败：" + err.getMessage() : "连接成功：" + r)));
         });
 
-        TextView about = G.text(this, "智配库 " + io.github.zxcv10336.zhipeiku.BuildConfig.VERSION_NAME + " · 法规数据来自 LawRefBook/Laws 开源仓库，仅供参考，不构成法律意见。", 12, false, R.color.ink_3);
+        TextView about = G.text(this, "法灵 " + io.github.zxcv10336.zhipeiku.BuildConfig.VERSION_NAME + " · 法规数据来自 LawRefBook/Laws 开源仓库，仅供参考，不构成法律意见。", 12, false, R.color.ink_3);
         about.setLineSpacing(G.dp(this, 4), 1f);
         col.addView(about, G.lm(about, 0, -1, 0, 26, 0, 0));
         setContentView(root);

@@ -46,7 +46,7 @@ public class HomeView extends ScrollView {
         avatar.setOnClickListener(v -> c.startActivity(new android.content.Intent(c, AccountActivity.class)));
         LinearLayout brand = G.col(c);
         head.addView(brand, new LinearLayout.LayoutParams(0, -2, 1f));
-        brand.addView(G.text(c, "智配库", 17, true, R.color.ink), G.lm(brand, -1, -1, 0, 0, 0, 2));
+        brand.addView(G.text(c, "法灵", 17, true, R.color.ink), G.lm(brand, -1, -1, 0, 0, 0, 2));
         FrameLayout search = G.circleBtn(c, R.drawable.ic_s_search, 42, R.color.ink_2, () ->
                 c.startActivity(new Intent(c, SearchActivity.class)));
         head.addView(search, new LinearLayout.LayoutParams(G.dp(c, 42), G.dp(c, 42)));
