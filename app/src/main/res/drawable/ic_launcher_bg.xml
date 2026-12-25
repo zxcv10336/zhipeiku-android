@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 自适应图标背景：淡紫 → 薰衣草 → 蜜桃 的纵向渐变 -->
+<!-- 自适应图标背景：纯色品牌紫 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="270" android:startColor="#EFE9FF" android:centerColor="#DCD2FF" android:endColor="#FFE6DC" android:type="linear" />
+    <solid android:color="#6C5CE7" />
 </shape>
