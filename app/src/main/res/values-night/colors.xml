@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_start">#141419</color>
+    <color name="bg_mid">#1A1922</color>
+    <color name="bg_end">#1F1A1E</color>
+    <color name="blob_a">#5B4BD6</color>
+    <color name="blob_b">#C9574A</color>
+    <color name="blob_c">#2F8C7C</color>
+    <color name="ink">#F3F1F7</color>
+    <color name="ink_2">#B5B3C2</color>
+    <color name="ink_3">#7C7A8A</color>
+    <color name="accent">#A79BFF</color>
+    <color name="accent_2">#FFA593</color>
+    <color name="ok">#6CCB9C</color>
+    <color name="warn">#F0B060</color>
+    <color name="danger">#FF7B84</color>
+    <color name="glass1">#66232233</color>
+    <color name="glass2">#B3232233</color>
+    <color name="glass3">#E6232233</color>
+    <color name="stroke">#26FFFFFF</color>
+    <color name="sheet_bg">#1C1B24</color>
+</resources>

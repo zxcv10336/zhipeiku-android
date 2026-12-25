@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ZhiPeiKu" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">@color/accent_2</item>
+        <item name="colorSurface">@color/bg_start</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorOnSurfaceVariant">@color/ink_2</item>
+        <item name="colorOutline">@color/ink_3</item>
+        <item name="colorOutlineVariant">@color/stroke</item>
+        <item name="android:windowBackground">@drawable/bg_app</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+    </style>
+
+    <!-- 日间 / 夜间下 Material 控件（输入框、开关、弹窗）的基础色，由 Th.applyToWindow 按当前主题明暗叠加 -->
+    <style name="ThemeOverlay.ZPK.Day" parent="">
+        <item name="colorSurface">@color/bg_start</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorOnSurfaceVariant">@color/ink_2</item>
+        <item name="colorOutline">@color/ink_3</item>
+        <item name="colorOutlineVariant">@color/stroke</item>
+        <item name="android:textColorHint">@color/ink_3</item>
+        <item name="colorControlNormal">@color/ink_3</item>
+        <item name="colorControlActivated">@color/accent</item>
+    </style>
+
+    <style name="ThemeOverlay.ZPK.Night" parent="">
+        <item name="colorSurface">#141419</item>
+        <item name="colorOnSurface">#F3F1F7</item>
+        <item name="colorOnSurfaceVariant">#B5B3C2</item>
+        <item name="colorOutline">#7C7A8A</item>
+        <item name="colorOutlineVariant">#26FFFFFF</item>
+        <item name="android:textColorHint">#7C7A8A</item>
+        <item name="colorControlNormal">#7C7A8A</item>
+        <item name="colorControlActivated">#A79BFF</item>
+    </style>
+</resources>

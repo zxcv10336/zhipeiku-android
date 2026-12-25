@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#3B3A5A</color>
+    <!-- 背景暖纸 -->
+    <color name="bg_start">#F6F2EB</color>
+    <color name="bg_mid">#F1F0F6</color>
+    <color name="bg_end">#FBF6F0</color>
+    <!-- 光斑 -->
+    <color name="blob_a">#8E7CFF</color>
+    <color name="blob_b">#FF8A73</color>
+    <color name="blob_c">#7FD8C4</color>
+    <!-- 墨色与强调 -->
+    <color name="ink">#2B2A3F</color>
+    <color name="ink_2">#6E6D80</color>
+    <color name="ink_3">#A09FAF</color>
+    <color name="accent">#6C5CE7</color>
+    <color name="accent_2">#FF8A73</color>
+    <color name="ok">#3BA776</color>
+    <color name="warn">#D98A2B</color>
+    <color name="danger">#D8464F</color>
+    <!-- 玻璃三层 -->
+    <color name="glass1">#8CFFFFFF</color>
+    <color name="glass2">#D9FFFFFF</color>
+    <color name="glass3">#FAFFFFFF</color>
+    <color name="stroke">#1F2B2A3F</color>
+    <color name="sheet_bg">#FCFAF7</color>
+</resources>
