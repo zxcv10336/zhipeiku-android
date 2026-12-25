@@ -1,9 +1,9 @@
-# 法灵（原智配库）v2.4.0
+# 法灵（原智配库）v2.4.1
 
 法律法规查询 · 困境描述分析 · 程序指导 · 案例 · 法治资讯，纯原生 Android（Java），无 WebView 套壳。
 
 - 包名：`io.github.zxcv10336.zhipeiku`
-- versionCode 37 / versionName 2.4.0，minSdk 24，targetSdk 34
+- versionCode 38 / versionName 2.4.1，minSdk 24，targetSdk 34
 - 签名：`keystore/zhipeiku.jks`（别名 `zhipeiku`，后续迭代沿用同一密钥以便覆盖安装）
 
 ## 功能

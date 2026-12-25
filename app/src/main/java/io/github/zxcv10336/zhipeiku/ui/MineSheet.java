@@ -59,23 +59,43 @@ public class MineSheet extends Sheet {
         list.addView(action(R.drawable.ic_s_cloud, "更新法规目录", "比对在线目录，并全网检索新公布的法规", v -> {
             UpdatePanel panel = new UpdatePanel(requireActivity());
             panel.show();
-            panel.step("下载在线法规目录…");
+            // 两路并行：全网检索立刻开始；在线目录下载最多等 40 秒，超时就跳过，不再卡住
             LawLibrary lib2 = LawLibrary.get(c);
+            final String[] catalogMsg = {"在线目录：等待中"};
+            final String[] webMsg = {"全网检索：进行中"};
+            final int[] pending = {2};
+            Runnable finish = () -> {
+                if (--pending[0] > 0) return;
+                panel.done(catalogMsg[0] + "；" + webMsg[0] + "。法规库数量已更新，可在「法规库」里查看「全网」层级");
+            };
+            panel.step("全网检索：开始抓取官方栏目…");
+            lib2.webCatalog(new LawLibrary.WebProgress() {
+                @Override public void step(String text) { panel.step(text); }
+                @Override public void progress(int percent) { panel.progress(percent); }
+                @Override public void item(JSONObject law) {
+                    String meta = law.optString("source") + (law.optString("publish").isEmpty() ? "" : " · " + law.optString("publish"));
+                    panel.item(law.optString("name"), meta);
+                }
+                @Override public void done(int m, Exception e2) {
+                    webMsg[0] = e2 != null ? "全网检索失败：" + e2.getMessage() : "全网检索新增 " + m + " 部，已写入法规库「全网」层级";
+                    finish.run();
+                }
+            });
+            final boolean[] catalogDone = {false};
+            panel.step("在线目录：下载中（最多等 40 秒）");
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                if (catalogDone[0]) return;
+                catalogDone[0] = true;
+                catalogMsg[0] = "在线目录：下载超时，已跳过";
+                panel.step(catalogMsg[0]);
+                finish.run();
+            }, 40_000);
             lib.updateCatalog((n, err) -> {
-                String a = err != null ? "在线目录比对失败：" + err.getMessage() : (n == 0 ? "在线目录已是最新" : "在线目录新增 " + n + " 部，已加入下载队列");
-                panel.progress(15);
-                panel.step(a + "，开始全网检索…");
-                lib2.webCatalog(new LawLibrary.WebProgress() {
-                    @Override public void step(String text) { panel.step(text); }
-                    @Override public void progress(int percent) { panel.progress(percent); }
-                    @Override public void item(JSONObject law) {
-                        String meta = law.optString("source") + (law.optString("publish").isEmpty() ? "" : " · " + law.optString("publish"));
-                        panel.item(law.optString("name"), meta);
-                    }
-                    @Override public void done(int m, Exception e2) {
-                        panel.done((a + "；" + (e2 != null ? "全网检索失败：" + e2.getMessage() : "全网检索新增 " + m + " 部，已写入法规库「全网」层级")));
-                    }
-                });
+                if (catalogDone[0]) return;
+                catalogDone[0] = true;
+                catalogMsg[0] = err != null ? "在线目录比对失败：" + err.getMessage() : (n == 0 ? "在线目录已是最新" : "在线目录新增 " + n + " 部，已加入下载队列");
+                panel.step(catalogMsg[0]);
+                finish.run();
             });
         }));
         list.addView(action(R.drawable.ic_s_doc, "清理缓存", "清除在线缓存与临时文件，不动收藏与历史", v -> {
