@@ -65,16 +65,18 @@ public class ToolsSheet extends Sheet {
     };
 
     private final int tool;
-    public ToolsSheet(int tool) { this.tool = Math.max(0, Math.min(4, tool)); }
+    public ToolsSheet(int tool) { this.tool = Math.max(0, Math.min(6, tool)); }
 
-    @Override protected String title() { return new String[]{"办案期限计算", "刑期与释放日", "执法文书要点", "办案助手", "减刑假释校验"}[tool]; }
+    @Override protected String title() { return new String[]{"办案期限计算", "刑期与释放日", "执法文书要点", "办案助手", "减刑假释校验", "罪名与红线速查", "罪犯管理要点"}[tool]; }
 
     @Override protected void build(LinearLayout content) {
         switch (tool) {
             case 1: prison(content); break;
-            case 2: templates(content); break;
+            case 2: templates(content, null); break;
             case 3: assistant(content); break;
             case 4: parole(content); break;
+            case 5: crimes(content); break;
+            case 6: templates(content, "监管"); break;
             default: periods(content); break;
         }
     }
@@ -256,12 +258,78 @@ public class ToolsSheet extends Sheet {
         });
     }
 
+    private static final String[][] MORE_TEMPLATES = {
+            {"罪犯会见、通信办理要点", "监管", "1. 通信：《监狱法》第47条，罪犯在服刑期间可以与他人通信，来往信件应当经过监狱检查；发现有碍罪犯改造内容的信件可以扣留，罪犯写给监狱的上级机关和司法机关的信件不受检查；\n2. 会见：第48条，罪犯在监狱服刑期间，按照规定可以会见亲属、监护人；核实会见人身份与关系证明，登记备案；\n3. 物品钱款：第49条，罪犯收受物品和钱款应当经监狱批准、检查，按规定登记入账；\n4. 特殊情形：禁闭、严管、病号、涉外及涉恐罪犯的会见通信按专项规定审批；\n5. 记录：会见登记、信件检查记录、扣留审批手续归档。"},
+            {"刑满释放办理要点", "监管", "1. 按期释放：《监狱法》第35条，罪犯服刑期满，监狱应当按期释放并发给释放证明书；\n2. 核对：刑期起止、羁押折抵、减刑裁定是否已全部落实，释放日期由两名以上民警复核；\n3. 文书：释放证明书、判决书与减刑裁定书复印件、户籍迁移与身份办理指引；\n4. 衔接：第36条，释放后由公安机关凭释放证明书办理户籍登记；第37条，对丧失劳动能力又无法定赡养、扶养人和基本生活来源的，由当地人民政府予以救济；第38条，刑释人员依法享有与其他公民平等的权利；\n5. 交接：路费、途中安全、重点人员与家属、司法所的衔接与帮教告知；\n6. 归档：释放审批表、释放证明书存根、交接记录。"},
+            {"值班交接班记录要点", "监管", "1. 交接时间、交班与接班民警姓名、警号；\n2. 在押人数：实有、出监（就医、提审、探亲）、入监、隔离、禁闭人数逐项核对；\n3. 重点人员：病号、情绪异常、涉诉涉访、独居、新入监罪犯的情况与关注要求；\n4. 当日事件：违规、处罚、伤情、设备故障、待办事项及已完成进度；\n5. 钥匙、警械、器械、对讲机、监控设备的数量与状态核对签字；\n6. 未办结事项：责任人与时限，接班民警确认签字。"},
+            {"狱内又犯罪案件移送要点", "监管", "1. 管辖：《监狱法》第60条，对罪犯在监狱内犯罪的案件由监狱进行侦查；\n2. 现场保护与证据固定：监控导出、伤情鉴定、物证扣押、证人笔录，案发后立即进行；\n3. 强制措施：隔离、禁闭的审批与期限，符合条件时依法办理；\n4. 侦查终结：《刑事诉讼法》相关程序，写出起诉意见书，连同案卷材料、证据一并移送人民检察院；\n5. 从重情节：《监狱法》第59条，罪犯在服刑期间故意犯罪的，依法从重处罚；\n6. 通报：驻监检察室、上级监狱管理机关，按规定的时限与方式报告。"},
+    };
+
+    private static final String[][] CRIMES = {
+            {"罪犯在狱内可能触犯", "破坏监管秩序罪", "第315条", "依法被关押的罪犯殴打监管人员、组织其他被监管人破坏监管秩序、聚众闹事扰乱正常监管秩序，或殴打、体罚、指使他人殴打体罚其他被监管人，情节严重的，处三年以下有期徒刑。"},
+            {"罪犯在狱内可能触犯", "脱逃罪", "第316条第1款", "依法被关押的罪犯、被告人、犯罪嫌疑人脱逃的，处五年以下有期徒刑或者拘役。"},
+            {"罪犯在狱内可能触犯", "组织越狱罪 · 暴动越狱罪 · 聚众持械劫狱罪", "第317条", "组织越狱的首要分子和积极参加的，处五年以上有期徒刑，其他参加的处五年以下有期徒刑或者拘役；暴动越狱或者聚众持械劫狱的首要分子和积极参加的，处十年以上有期徒刑或者无期徒刑，情节特别严重的处死刑。"},
+            {"罪犯在狱内可能触犯", "故意伤害罪 · 故意杀人罪", "第234条", "狱内发生的伤害、杀害其他罪犯或民警的案件，依照刑法分则相应条文定罪处罚，并与破坏监管秩序罪等从一重处断。"},
+            {"民警自身红线", "虐待被监管人罪", "第248条", "监管人员对被监管人进行殴打或者体罚虐待，情节严重的，处三年以下有期徒刑或者拘役；情节特别严重的，处三年以上十年以下有期徒刑。致人伤残、死亡的，依照故意伤害罪、故意杀人罪定罪从重处罚。指使被监管人殴打、体罚虐待其他被监管人的，同样处罚。"},
+            {"民警自身红线", "私放在押人员罪 · 失职致使在押人员脱逃罪", "第400条", "司法工作人员私放在押的犯罪嫌疑人、被告人或者罪犯的，处五年以下有期徒刑或者拘役，情节严重的处五年以上十年以下有期徒刑；由于严重不负责任，致使在押人员脱逃，造成严重后果的，处三年以下有期徒刑或者拘役，造成特别严重后果的，处三年以上十年以下有期徒刑。"},
+            {"民警自身红线", "徇私舞弊减刑、假释、暂予监外执行罪", "第401条", "司法工作人员徇私舞弊，对不符合减刑、假释、暂予监外执行条件的罪犯予以减刑、假释或者暂予监外执行的，处三年以下有期徒刑或者拘役；情节严重的，处三年以上七年以下有期徒刑。"},
+            {"民警自身红线", "滥用职权罪 · 玩忽职守罪", "第397条", "国家机关工作人员滥用职权或者玩忽职守，致使公共财产、国家和人民利益遭受重大损失的，处三年以下有期徒刑或者拘役；情节特别严重的，处三年以上七年以下有期徒刑。徇私舞弊犯前款罪的，从重处罚。"},
+    };
+
+    /** 打开刑法并定位到指定条文。 */
+    private void openCriminalLaw(String article) {
+        JSONObject law = null;
+        for (JSONObject o : LawLibrary.get(c).catalog()) {
+            if ("刑法".equals(o.optString("name")) && ("法律".equals(o.optString("level")) || law == null)) { law = o; }
+        }
+        if (law == null) { toast("法规库里没有找到刑法"); return; }
+        android.content.Intent i = new android.content.Intent(c, LawReaderActivity.class);
+        i.putExtra("lawId", law.optString("id"));
+        i.putExtra("find", article);
+        startActivity(i);
+    }
+
+    private void crimes(LinearLayout content) {
+        TextView tip = G.text(c, "以下为条文要点的摘要，便于快速判断性质；点「查看条文」会打开《刑法》原文并定位到对应条款，引用时以原文为准。", 12, false, R.color.ink_3);
+        tip.setLineSpacing(G.dp(c, 3), 1f);
+        content.addView(tip, G.lm(tip, 0, -1, 0, 0, 0, 10));
+        String group = "";
+        for (String[] cr : CRIMES) {
+            if (!group.equals(cr[0])) {
+                group = cr[0];
+                heading(content, group, 8);
+            }
+            LinearLayout box = card();
+            content.addView(box, G.lm(box, 0, -2, 0, 0, 0, 12));
+            LinearLayout head = G.row(c);
+            head.setGravity(Gravity.CENTER_VERTICAL);
+            box.addView(head, G.lm(head, 0, -2, 0, 0, 0, 6));
+            TextView name = G.text(c, cr[1], 16, true, R.color.ink);
+            head.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView art = G.text(c, "刑法 " + cr[2], 12, true, R.color.accent);
+            head.addView(art, G.lm(art, -1, -2, 8, 0, 0, 0));
+            TextView body = G.text(c, cr[3], 13, false, R.color.ink_2);
+            body.setLineSpacing(G.dp(c, 4), 1f);
+            body.setTextIsSelectable(true);
+            box.addView(body, G.lm(body, 0, -1, 0, 0, 0, 8));
+            TextView open = G.text(c, "查看条文", 13, true, R.color.accent);
+            open.setPadding(G.dp(c, 10), G.dp(c, 8), G.dp(c, 10), G.dp(c, 8));
+            open.setBackground(G.glass(c, 1, 14));
+            final String a = cr[2].contains("第") ? cr[2].substring(0, cr[2].indexOf("条") + 1) : cr[2];
+            open.setOnClickListener(v -> openCriminalLaw(a));
+            box.addView(open, G.lm(open, -2, -2, 0, 0, 0, 0));
+        }
+    }
+
     // ---------- 3. 文书要点 ----------
-    private void templates(LinearLayout content) {
+    private void templates(LinearLayout content, String onlyTag) {
         TextView tip = G.text(c, "以下是各类执法记录与文书的要点清单，供自查与培训使用，不是法定格式；正式文书请以本机关现行格式文书为准。", 12, false, R.color.ink_3);
         tip.setLineSpacing(G.dp(c, 3), 1f);
         content.addView(tip, G.lm(tip, 0, -1, 0, 0, 0, 12));
-        for (String[] t : TEMPLATES) {
+        List<String[]> all = new ArrayList<>(Arrays.asList(TEMPLATES));
+        all.addAll(Arrays.asList(MORE_TEMPLATES));
+        for (String[] t : all) {
+            if (onlyTag != null && !onlyTag.equals(t.length > 2 ? t[2] : "通用")) continue;
             LinearLayout box = card();
             content.addView(box, G.lm(box, 0, -2, 0, 0, 0, 12));
             box.addView(G.text(c, t[0], 16, true, R.color.ink), G.lm(box, -1, -1, 0, 0, 0, 6));

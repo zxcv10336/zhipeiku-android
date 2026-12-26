@@ -165,19 +165,23 @@ public class HomeView extends ScrollView {
         String[][] tools = {
                 {"刑期与释放日", "羁押折抵 · 减刑", "gavel"},
                 {"减刑假释校验", "最低实际执行期限", "scale"},
-                {"办案期限计算", "办案 · 监管执行期限", "clock"},
-                {"执法文书要点", "提请 · 处置 · 询问 · 自查", "doc"},
-                {"办案助手", "案情 → 条款 · 步骤 · 证据", "shield"},
-                {"监管法规速查", "监狱法 · 看守所 · 戒毒 · 民警", "book"},
+                {"办案期限计算", "办案 · 监管执行", "clock"},
+                {"执法文书要点", "记录 · 提请 · 自查", "doc"},
+                {"办案助手", "案情 → 条款 · 证据", "shield"},
+                {"监管法规速查", "监狱法 · 民警执法", "book"},
+                {"罪名与红线", "罪犯狱内 · 民警自身", "gavel"},
+                {"罪犯管理要点", "会见 · 释放 · 值班", "user"},
         };
         for (int r = 0; r < 3; r++) {
             LinearLayout line = G.row(c);
-            grid.addView(line, G.lm(line, 0, -1, 0, 0, 0, r == 0 ? 12 : 0));
-            for (int k = 0; k < 2; k++) {
-                String[] t = tools[r * 2 + k];
-                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, G.dp(c, 118), 1f);
-                tlp.setMargins(k == 0 ? 0 : G.dp(c, 6), 0, k == 0 ? G.dp(c, 6) : 0, 0);
-                line.addView(tile(c, t[0], t[1], iconFor(t[2]), 4 + r * 2 + k), tlp);
+            grid.addView(line, G.lm(line, 0, -1, 0, 0, 0, r == 2 ? 0 : 12));
+            for (int k = 0; k < 3; k++) {
+                int idx = r * 3 + k;
+                if (idx >= tools.length) { line.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f)); continue; }
+                String[] t = tools[idx];
+                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, G.dp(c, 104), 1f);
+                tlp.setMargins(k == 0 ? 0 : G.dp(c, 4), 0, k == 2 ? 0 : G.dp(c, 4), 0);
+                line.addView(tile(c, t[0], t[1], iconFor(t[2]), 4 + idx), tlp);
             }
         }
 
@@ -260,8 +264,11 @@ public class HomeView extends ScrollView {
         FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
         tlp.setMargins(G.dp(c, 16), 0, 0, G.dp(c, 14));
         t.addView(tb, tlp);
-        tb.addView(G.text(c, title, 17, true, R.color.ink), G.lm(tb, -1, -1, 0, 0, 0, 3));
-        tb.addView(G.text(c, meta, 12, false, R.color.ink_2));
+        boolean small = which >= 4;
+        tb.addView(G.text(c, title, small ? 15 : 17, true, R.color.ink), G.lm(tb, -1, -1, 0, 0, 0, 3));
+        TextView mt = G.text(c, meta, small ? 11 : 12, false, R.color.ink_2);
+        if (small) mt.setSingleLine(true);
+        tb.addView(mt);
         t.setOnClickListener(v -> {
             MainActivity a = (MainActivity) c;
             switch (which) {
@@ -274,6 +281,8 @@ public class HomeView extends ScrollView {
                 case 7: a.openSheet(new ToolsSheet(2)); break;
                 case 8: a.openSheet(new ToolsSheet(3)); break;
                 case 9: a.openSheet(new LibrarySheet(1)); break;
+                case 10: a.openSheet(new ToolsSheet(5)); break;
+                case 11: a.openSheet(new ToolsSheet(6)); break;
                 default: a.openSheet(new LibrarySheet()); break;
             }
         });

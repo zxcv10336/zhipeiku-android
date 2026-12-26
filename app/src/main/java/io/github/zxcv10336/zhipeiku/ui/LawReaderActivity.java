@@ -197,6 +197,8 @@ public class LawReaderActivity extends FragmentActivity {
                 renderText(sp);
                 int idx = getIntent().getIntExtra("idx", -1);
                 if (idx >= 0) sc.postDelayed(() -> scrollToBlock(idx), 300);
+                String find = getIntent().getStringExtra("find");
+                if (find != null && !find.isEmpty()) sc.postDelayed(() -> { findText = find; findPos = -1; highlight(); nextMatch(); }, 400);
                 if (online && !item.optBoolean("cached")) downloadNow();
             }));
         } else {
