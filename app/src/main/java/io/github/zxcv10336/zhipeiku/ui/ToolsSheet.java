@@ -32,6 +32,12 @@ public class ToolsSheet extends Sheet {
     private static final String RULE_NOTE = "计算规则（《刑事诉讼法》第105条）：期间以时、日、月计算，开始的时和日不算在期间以内；法定期间不包括路途上的时间；期满最后一日为节假日的，以节假日后的第一日为期满日期，但犯罪嫌疑人、被告人或者罪犯在押期间，应当至期满之日为止，不得因节假日而延长。";
 
     private static final String[][] PERIODS = {
+            {"【监管】判决生效后交付执行的法律文书送达", "10", "《刑事诉讼法》第264条：罪犯被交付执行刑罚的时候，应当由交付执行的人民法院在判决生效后十日内将有关的法律文书送达公安机关、监狱或者其他执行机关。"},
+            {"【监管】收监后向罪犯家属发出通知书", "5", "《监狱法》第20条：罪犯入监后，监狱应当通知罪犯家属。通知书应当自收监之日起五日内发出。"},
+            {"【监管】法院对减刑、假释建议的审核裁定", "30", "《刑事诉讼法》第273条：人民法院应当自收到减刑建议书之日起一个月内予以审核裁定（按30日计）；案情复杂或者情况特殊的，可以延长一个月。"},
+            {"【监管】减刑、假释审核裁定延长", "60", "《刑事诉讼法》第273条：案情复杂或者情况特殊的，可以延长一个月（1个月 + 延长1个月，合计按60日计）。"},
+            {"【监管】死刑缓期执行期间", "730", "《刑法》第50条：判处死刑缓期执行的，死刑缓期执行期间为二年（按730日计），自判决确定之日起计算。"},
+            {"【监管】无期徒刑的假释考验期", "3650", "《刑法》第83条：无期徒刑的假释考验期限为十年（按3650日计），从假释之日起计算。"},
             {"拘留后提请审查批准逮捕（一般）", "3", "《刑事诉讼法》第91条：公安机关对被拘留的人，认为需要逮捕的，应当在拘留后的3日以内提请人民检察院审查批准。"},
             {"拘留后提请批捕（特殊情况延长）", "7", "《刑事诉讼法》第91条：在特殊情况下，提请审查批准的时间可以延长1日至4日（此处按最长计）。"},
             {"拘留后提请批捕（流窜 / 多次 / 结伙作案）", "30", "《刑事诉讼法》第91条：对于流窜作案、多次作案、结伙作案的重大嫌疑分子，提请审查批准的时间可以延长至30日。"},
@@ -49,6 +55,8 @@ public class ToolsSheet extends Sheet {
     };
 
     private static final String[][] TEMPLATES = {
+            {"减刑、假释提请材料自查要点", "1. 罪犯基本信息：姓名、编号、原判罪名、原判刑期、刑期起止、羁押折抵；\n2. 执行情况：已执行时间、剩余刑期，是否达到法定最低实际执行期限（《刑法》第78条、第81条）；\n3. 悔改表现：认罪悔罪、遵守监规、接受教育改造、参加劳动与学习的计分考核记录；\n4. 奖惩记录：表扬、记功、处罚及其与提请幅度的对应关系；\n5. 假释的另需评估：再犯罪危险、社区矫正机构意见、罪犯居住地与家庭帮教条件；\n6. 不得假释情形排查：累犯，因故意杀人、强奸、抢劫、绑架、放火、爆炸、投放危险物质或有组织暴力性犯罪被判十年以上有期徒刑、无期徒刑的；\n7. 提请程序：监区集体评议、监狱审核、公示、检察机关意见、提请文书与卷宗目录；\n8. 幅度核对：减刑后实际执行刑期不得少于法定下限，减刑间隔期符合规定。"},
+            {"狱内突发事件处置记录要点", "1. 发生时间、地点（监区、楼层、监控编号）、发现人与报告时间；\n2. 当事人：罪犯编号、涉事人数、伤情与医疗处置记录；\n3. 起因与经过：按时间线客观记录，注明监控画面与证人；\n4. 处置措施：口头制止、使用约束带 / 警械的依据与经过（《人民警察使用警械和武器条例》《监狱法》第45条），使用后通知家属与检察监督的情况；\n5. 隔离、禁闭等措施的审批人与期限；\n6. 证据固定：监控导出、伤情照片、证人笔录、物证扣押清单；\n7. 报告与通报：上报监狱值班领导、驻监检察室、上级机关的时间与方式；\n8. 后续处理：立案 / 处罚决定、心理干预、家属告知、整改措施。"},
             {"现场执法记录要点", "1. 时间、地点、天气、在场人员及身份核验情况；\n2. 事由：接警 / 巡查发现 / 群众举报，接报编号；\n3. 现场情况：人员、物品、痕迹的位置与状态的客观描述，避免评价性用语；\n4. 执法措施：口头警告、传唤、强制措施、扣押等，注明法律依据、实施时间与执行人；\n5. 告知情况：权利义务告知、通知家属、翻译或未成年人特殊程序；\n6. 证据：现场照片、录像、证人联系方式、扣押清单编号；\n7. 现场人员对记录的意见与签名，拒绝签名的原因；\n8. 执法记录仪编号与资料归档位置。"},
             {"询问 / 讯问提纲要点", "1. 身份核实：姓名、出生日期、身份证号、住址、联系方式、与前科及案件的关系；\n2. 权利告知：如实回答义务、申请回避、律师帮助（刑事案件）；\n3. 案件事实：按时间线问清「何时、何地、何人、何事、如何、为何」，每个情节追问细节来源；\n4. 主观明知：对行为性质、违禁品、被害人年龄等关键事实的认知；\n5. 行为后果：损害结果、金额、伤情的具体数据及来源；\n6. 证据核对：辨认物品、照片、聊天记录、监控片段；\n7. 结束：核对笔录，逐页签名捺印，注明讯问起止时间。"},
             {"行政处罚告知与听证要点", "1. 告知时机：作出处罚决定前，必须告知拟作出的处罚内容及事实、理由、依据；\n2. 告知方式：书面并送达，注明当事人陈述、申辩的权利和期限；\n3. 陈述申辩：必须充分听取，对提出的事实、理由和证据进行复核，成立的应予采纳；不得因申辩而加重处罚；\n4. 听证：符合听证条件（较大数额罚款、没收较大数额违法所得、降低资质等级、吊销许可证件、责令停产停业、限制从业等）的，告知听证权利及提出期限；\n5. 听证程序：提前通知时间地点、公开举行（涉及国家秘密、商业秘密或个人隐私除外）、笔录交当事人核对；\n6. 归档：告知书、送达回证、申辩笔录、复核意见、听证笔录一并入卷。"},
@@ -57,15 +65,16 @@ public class ToolsSheet extends Sheet {
     };
 
     private final int tool;
-    public ToolsSheet(int tool) { this.tool = tool; }
+    public ToolsSheet(int tool) { this.tool = Math.max(0, Math.min(4, tool)); }
 
-    @Override protected String title() { return new String[]{"办案期限计算", "刑期与释放日", "执法文书要点", "办案助手"}[tool]; }
+    @Override protected String title() { return new String[]{"办案期限计算", "刑期与释放日", "执法文书要点", "办案助手", "减刑假释校验"}[tool]; }
 
     @Override protected void build(LinearLayout content) {
         switch (tool) {
             case 1: prison(content); break;
             case 2: templates(content); break;
             case 3: assistant(content); break;
+            case 4: parole(content); break;
             default: periods(content); break;
         }
     }
@@ -290,7 +299,7 @@ public class ToolsSheet extends Sheet {
         TextView tip = G.text(c, "输入案情要点，助手会从全库条文中找出可能涉及的条款；配置了大模型接口时，还会给出办案程序、法定期限、证据清单与风险提示。结果仅供参考，不替代法制审核。", 12, false, R.color.ink_3);
         tip.setLineSpacing(G.dp(c, 3), 1f);
         content.addView(tip, G.lm(tip, 0, -1, 0, 0, 0, 10));
-        List<String> kinds = Arrays.asList("刑事案件", "治安案件", "监管场所");
+        List<String> kinds = Arrays.asList("监狱管理", "刑事案件", "治安案件");
         content.addView(pills(c, kinds, 0, i -> kindIdx = i));
 
         EditText input = new EditText(c);
@@ -326,7 +335,7 @@ public class ToolsSheet extends Sheet {
                     JSONObject a = r.optJSONObject(i);
                     if (a != null) ctx.append("《").append(a.optString("lawName")).append("》").append(a.optString("text")).append('\n');
                 }
-                String sys = "你是中国大陆执法办案助手，面向基层民警与监管场所民警。请根据案情和下列条文，用简体中文分点回答：1) 可能涉嫌的罪名或违法行为及对应的法律条款（只引用下列条文或你确信的现行条文，不确定的注明「需核对」）；2) 本案应遵循的办案程序与强制措施要点；3) 各环节法定期限；4) 应固定的证据清单；5) 容易出错的程序风险提示。案情类型：" + kinds.get(kindIdx) + "。条文：\n" + ctx;
+                String sys = "你是中国大陆执法办案助手，面向基层民警与监管场所民警。请根据案情和下列条文（涉及服刑罪犯管理时优先依据《监狱法》《监狱提请减刑假释工作程序规定》《人民警察使用警械和武器条例》），用简体中文分点回答：1) 可能涉嫌的罪名或违法行为及对应的法律条款（只引用下列条文或你确信的现行条文，不确定的注明「需核对」）；2) 本案应遵循的办案程序与强制措施要点；3) 各环节法定期限；4) 应固定的证据清单；5) 容易出错的程序风险提示。案情类型：" + kinds.get(kindIdx) + "。条文：\n" + ctx;
                 LLMClient.get(c).ask(sys, "案情：" + text, (res, err) -> {
                     if (c == null) return;
                     requireActivity().runOnUiThread(() -> {
@@ -347,6 +356,63 @@ public class ToolsSheet extends Sheet {
     }
 
     private TextView status;
+
+    // ---------- 5. 减刑假释校验 ----------
+    private int paroleKind = 0;
+
+    private void parole(LinearLayout content) {
+        TextView tip = G.text(c, "按《刑法》第78条、第81条核对最低实际执行期限，判断罪犯当前是否达到依法提请减刑、假释的时限条件。是否「确有悔改表现」等实体条件仍需按考核证据审查。", 12, false, R.color.ink_3);
+        tip.setLineSpacing(G.dp(c, 3), 1f);
+        content.addView(tip, G.lm(tip, 0, -1, 0, 0, 0, 10));
+        final String[] KINDS = {"有期徒刑", "无期徒刑", "死缓"};
+        content.addView(pills(c, Arrays.asList(KINDS), 0, i -> paroleKind = i));
+
+        heading(content, "原判刑期（有期徒刑填年数；无期、死缓不必填）", 8);
+        EditText term = dateField(content, "如 12", "12");
+        content.addView(term, G.lm(term, 0, 46, 0, 0, 0, 12));
+        heading(content, "已实际执行（年，可填小数，如 6.5）", 8);
+        EditText done = dateField(content, "如 6.5", "6.5");
+        done.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        content.addView(done, G.lm(done, 0, 46, 0, 0, 0, 12));
+
+        TextView calc = button("校验时限条件", null);
+        content.addView(calc, G.lm(calc, 0, 48, 0, 2, 0, 12));
+        result = G.col(c);
+        result.setVisibility(View.GONE);
+        content.addView(result, G.lm(result, 0, -2, 0, 0, 0, 0));
+        TextView rule = G.text(c, "依据：《刑法》第78条——减刑以后实际执行的刑期不能少于：有期徒刑原判刑期的二分之一；无期徒刑十三年；死缓缓期执行期满依法减为无期徒刑的不能少于十五年，减为二十五年有期徒刑的不能少于二十年。第81条——假释的最低执行期限同上；累犯及因故意杀人、强奸、抢劫、绑架、放火、爆炸、投放危险物质或有组织暴力性犯罪被判十年以上有期徒刑、无期徒刑的不得假释。", 12, false, R.color.ink_3);
+        rule.setLineSpacing(G.dp(c, 3), 1f);
+        content.addView(rule, G.lm(rule, 0, -1, 0, 4, 0, 0));
+
+        calc.setOnClickListener(v -> {
+            double d;
+            try { d = Double.parseDouble(done.getText().toString().trim()); } catch (Exception e) { toast("请填写已执行年数"); return; }
+            double min;
+            String basis;
+            try {
+                if (paroleKind == 0) {
+                    double t = Double.parseDouble(term.getText().toString().trim());
+                    if (t <= 0) throw new Exception();
+                    min = t / 2; basis = "原判有期徒刑 " + fmt(t) + "，最低实际执行 " + fmt(min) + "（原判的二分之一）";
+                } else if (paroleKind == 1) { min = 13; basis = "无期徒刑，最低实际执行 13 年"; }
+                else { min = 15; basis = "死缓减为无期徒刑的，最低实际执行 15 年；减为 25 年有期徒刑的，最低 20 年（此处按 15 年下限计）"; }
+            } catch (Exception e) { toast("请填写正确的原判刑期"); return; }
+            boolean ok = d >= min;
+            result.removeAllViews(); result.setVisibility(View.VISIBLE);
+            LinearLayout box = card();
+            result.addView(box, G.lm(box, 0, -2, 0, 0, 0, 0));
+            TextView big = G.text(c, ok ? "已达到法定最低执行期限" : "尚未达到，还差 " + fmt(min - d), 22, true, ok ? R.color.ok : R.color.warn);
+            box.addView(big, G.lm(big, -1, -1, 0, 0, 0, 8));
+            note(box, basis);
+            note(box, "已实际执行 " + fmt(d) + "。" + (ok ? "可以依法启动提请程序，仍需审查悔改表现、奖惩记录与公示、检察监督等条件。" : "达到最低执行期限前不得提请减刑、假释。"));
+        });
+    }
+
+    private static String fmt(double y) {
+        int yy = (int) y; int mm = (int) Math.round((y - yy) * 12);
+        if (mm == 12) { yy++; mm = 0; }
+        return (yy > 0 ? yy + " 年 " : "") + mm + " 个月";
+    }
 
     private void renderArticles(JSONArray r, String kind) {
         LinearLayout box = card();

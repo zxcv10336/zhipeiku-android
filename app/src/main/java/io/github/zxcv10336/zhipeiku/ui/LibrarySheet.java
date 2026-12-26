@@ -22,8 +22,17 @@ import io.github.zxcv10336.zhipeiku.data.LawLibrary;
 
 /** 法规库：搜索 → 层级胶囊 → 列表；整行点开阅读器，在线法规自动下载入离线库。 */
 public class LibrarySheet extends Sheet {
-    private static final List<String> LEVELS = Arrays.asList("全部", "宪法", "法律", "行政法规", "司法解释", "监察法规", "全网");
+    private static final List<String> LEVELS = Arrays.asList("全部", "监管", "宪法", "法律", "行政法规", "司法解释", "监察法规", "全网");
+    /** 「监管」层级：监狱、看守所、拘留所、戒毒、社区矫正及民警执法常用的法规，按常用程度排序。 */
+    static final List<String> PRISON = Arrays.asList("监狱法", "刑法", "刑事诉讼法", "人民警察法", "人民警察使用警械和武器条例",
+            "看守所条例", "拘留所条例", "戒毒条例", "社区矫正法", "监狱提请减刑假释工作程序规定", "监狱教育改造工作规定",
+            "监狱服刑人员行为规范", "看守所留所执行刑罚罪犯管理办法", "公安机关强制隔离戒毒所管理办法", "司法行政机关强制隔离戒毒工作规定",
+            "监狱劳教工作人民警察政治工作条例");
     private int level = 0;
+
+    public LibrarySheet() {}
+    /** 直接打开到指定层级（如 1 = 监管）。 */
+    public LibrarySheet(int presetLevel) { level = presetLevel; }
     private String q = "";
     private RecyclerView rv;
     private TextView count;
@@ -42,7 +51,7 @@ public class LibrarySheet extends Sheet {
         });
 
         FrameLayout pillRow = new FrameLayout(c);
-        View pills = pills(c, LEVELS, 0, i -> { level = i; render(); });
+        View pills = pills(c, LEVELS, level, i -> { level = i; render(); });
         pillRow.addView(pills, new FrameLayout.LayoutParams(-1, -2));
         content.addView(pillRow, G.lm(pillRow, 0, -1, -20, 12, 0, 0));
 
@@ -72,11 +81,14 @@ public class LibrarySheet extends Sheet {
         List<JSONObject> out = new ArrayList<>();
         for (JSONObject o : all) {
             String l = o.optString("level");
-            boolean inScope = lv.isEmpty() ? (!"部门规章".equals(l) && !"案例".equals(l) && !"其他".equals(l)) : l.equals(lv);
+            boolean inScope;
+            if ("监管".equals(lv)) inScope = PRISON.contains(o.optString("name"));
+            else inScope = lv.isEmpty() ? (!"部门规章".equals(l) && !"案例".equals(l) && !"其他".equals(l)) : l.equals(lv);
             if (!inScope) continue;
             if (!q.isEmpty() && !(o.optString("name") + o.optString("title")).contains(q)) continue;
             out.add(o);
         }
+        if ("监管".equals(lv)) out.sort((x, y) -> Integer.compare(PRISON.indexOf(x.optString("name")), PRISON.indexOf(y.optString("name"))));
         int shown = Math.min(out.size(), 400);
         for (int i = 0; i < shown; i++) {
             JSONObject o = out.get(i);
