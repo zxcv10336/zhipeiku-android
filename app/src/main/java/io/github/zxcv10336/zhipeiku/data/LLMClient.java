@@ -94,6 +94,25 @@ public class LLMClient {
         });
     }
 
+    /** 自由问答：system + user，返回 {mode:"ai_text", text}。失败回调 error。 */
+    public void ask(String system, String user, AIResult cb) {
+        if (!enabled()) { cb.onResult(null, new Exception("未配置大模型")); return; }
+        JSONObject body = new JSONObject();
+        try {
+            JSONArray msgs = new JSONArray();
+            msgs.put(new JSONObject().put("role", "system").put("content", system));
+            msgs.put(new JSONObject().put("role", "user").put("content", user));
+            body.put("model", model()).put("messages", msgs).put("temperature", 0.2).put("stream", false);
+        } catch (Exception ignored) {}
+        Net.postJson(base() + "/chat/completions", body.toString(), (resp, err) -> {
+            if (err != null) { cb.onResult(null, err); return; }
+            try {
+                String content = new JSONObject(resp).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
+                cb.onResult(new JSONObject().put("mode", "ai_text").put("text", content), null);
+            } catch (Exception e) { cb.onResult(null, e); }
+        });
+    }
+
     public void test(AIResult cb) {
         if (!enabled()) { cb.onResult(null, new Exception("请先填写接口地址、密钥和模型")); return; }
         JSONObject body = new JSONObject();

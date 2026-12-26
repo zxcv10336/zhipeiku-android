@@ -160,6 +160,25 @@ public class HomeView extends ScrollView {
             }
         }
 
+        // 执法工具
+        addSection(c, col, "执法工具", null, null);
+        String[][] tools = {
+                {"办案期限计算", "拘留 · 羁押 · 起诉 · 审理", "scale"},
+                {"刑期与释放日", "羁押折抵 · 减刑", "gavel"},
+                {"执法文书要点", "记录 · 询问 · 告知 · 自查", "doc"},
+                {"办案助手", "案情 → 条款 · 步骤 · 证据", "shield"},
+        };
+        for (int r = 0; r < 2; r++) {
+            LinearLayout line = G.row(c);
+            grid.addView(line, G.lm(line, 0, -1, 0, 0, 0, r == 0 ? 12 : 0));
+            for (int k = 0; k < 2; k++) {
+                String[] t = tools[r * 2 + k];
+                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, G.dp(c, 118), 1f);
+                tlp.setMargins(k == 0 ? 0 : G.dp(c, 6), 0, k == 0 ? G.dp(c, 6) : 0, 0);
+                line.addView(tile(c, t[0], t[1], iconFor(t[2]), 4 + r * 2 + k), tlp);
+            }
+        }
+
         if (!ready) lib.whenReady(() -> post(() -> { if (getContext() != null && ((MainActivity) getContext()).getSupportFragmentManager().getBackStackEntryCount() == 0) swapHome(); }));
 
         // 最近分析
@@ -216,6 +235,9 @@ public class HomeView extends ScrollView {
             case "book": return R.drawable.ic_s_book;
             case "gavel": return R.drawable.ic_s_gavel;
             case "news": return R.drawable.ic_s_news;
+            case "scale": return R.drawable.ic_s_scale;
+            case "doc": return R.drawable.ic_s_doc;
+            case "shield": return R.drawable.ic_s_shield;
             default: return R.drawable.ic_s_user;
         }
     }
@@ -243,6 +265,7 @@ public class HomeView extends ScrollView {
                 case 1: a.openSheet(new CasesSheet()); break;
                 case 2: a.openSheet(new NewsSheet()); break;
                 case 3: a.openSheet(new MineSheet()); break;
+                case 4: case 5: case 6: case 7: a.openSheet(new ToolsSheet(which - 4)); break;
                 default: a.openSheet(new LibrarySheet()); break;
             }
         });

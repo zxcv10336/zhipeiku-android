@@ -110,7 +110,7 @@ public abstract class Sheet extends Fragment {
             for (int k = 0; k < tabs.length; k++) {
                 boolean on = k == sel[0];
                 tabs[k].setTextColor(on ? onSel : G.col(c, R.color.ink));
-                tabs[k].setTypeface(Typeface.create("sans-serif", on ? Typeface.BOLD : Typeface.NORMAL));
+                tabs[k].setTypeface(Th.typeface(on));
                 tabs[k].setBackground(on ? G.tinted(c, R.color.accent, 20) : G.glass(c, 1, 20));
             }
         };
