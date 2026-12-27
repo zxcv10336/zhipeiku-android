@@ -172,10 +172,12 @@ public class HomeView extends ScrollView {
                 {"罪名与红线", "罪犯狱内 · 民警自身", "gavel"},
                 {"监狱工作要点", "刑罚执行 · 教育 · 侦查 · 生产", "user"},
                 {"数罪并罚计算", "漏罪 · 又犯罪", "scale"},
+                {"现场急救", "出血 · 骨折 · 窒息", "heart"},
+                {"法律视频", "普法 · 急救演示", "news"},
         };
-        for (int r = 0; r < 3; r++) {
+        for (int r = 0; r < 4; r++) {
             LinearLayout line = G.row(c);
-            grid.addView(line, G.lm(line, 0, -1, 0, 0, 0, r == 2 ? 0 : 12));
+            grid.addView(line, G.lm(line, 0, -1, 0, 0, 0, r == 3 ? 0 : 12));
             for (int k = 0; k < 3; k++) {
                 int idx = r * 3 + k;
                 if (idx >= tools.length) { line.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f)); continue; }
@@ -246,6 +248,7 @@ public class HomeView extends ScrollView {
             case "doc": return R.drawable.ic_s_doc;
             case "shield": return R.drawable.ic_s_shield;
             case "clock": return R.drawable.ic_s_history;
+            case "heart": return R.drawable.ic_s_heart;
             default: return R.drawable.ic_s_user;
         }
     }
@@ -285,6 +288,8 @@ public class HomeView extends ScrollView {
                 case 10: a.openSheet(new ToolsSheet(5)); break;
                 case 11: a.openSheet(new ToolsSheet(6)); break;
                 case 12: a.openSheet(new ToolsSheet(7)); break;
+                case 13: a.openSheet(new ToolsSheet(8)); break;
+                case 14: a.openSheet(new VideoSheet()); break;
                 default: a.openSheet(new LibrarySheet()); break;
             }
         });

@@ -22,7 +22,7 @@ import io.github.zxcv10336.zhipeiku.data.LawLibrary;
 
 /** 法规库：搜索 → 层级胶囊 → 列表；整行点开阅读器，在线法规自动下载入离线库。 */
 public class LibrarySheet extends Sheet {
-    private static final List<String> LEVELS = Arrays.asList("全部", "监管", "宪法", "法律", "行政法规", "司法解释", "监察法规", "全网");
+    private static final List<String> LEVELS = Arrays.asList("全部", "本地导入", "监管", "宪法", "法律", "行政法规", "司法解释", "监察法规", "全网");
     /** 「监管」层级：监狱、看守所、拘留所、戒毒、社区矫正及民警执法常用的法规，按常用程度排序。 */
     static final List<String> PRISON = Arrays.asList("监狱法", "刑法", "刑事诉讼法", "人民警察法", "人民警察使用警械和武器条例",
             "看守所条例", "拘留所条例", "戒毒条例", "社区矫正法", "监狱提请减刑假释工作程序规定", "监狱教育改造工作规定",
@@ -60,6 +60,9 @@ public class LibrarySheet extends Sheet {
         content.addView(bar, G.lm(bar, 0, -1, 0, 14, 0, 4));
         count = G.label(c, "");
         bar.addView(count, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView imp = G.text(c, "导入本地文件", 13, true, R.color.accent);
+        imp.setOnClickListener(v -> startActivity(new android.content.Intent(c, ImportActivity.class)));
+        bar.addView(imp, G.lm(imp, -2, -2, 0, 0, 14, 0));
         TextView upd = G.text(c, "更新目录", 13, true, R.color.accent);
         upd.setOnClickListener(v -> LawLibrary.get(c).updateCatalog((n, err) -> {
             if (err != null) toast("目录更新失败：" + err.getMessage());

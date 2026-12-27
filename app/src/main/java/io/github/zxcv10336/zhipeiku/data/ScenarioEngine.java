@@ -118,6 +118,7 @@ public class ScenarioEngine {
              .put("onsite", o.optJSONArray("onsite") == null ? new JSONArray() : o.optJSONArray("onsite"))
              .put("reports", o.optJSONArray("reports") == null ? new JSONArray() : o.optJSONArray("reports"))
              .put("selfRisk", o.optJSONArray("selfRisk") == null ? new JSONArray() : o.optJSONArray("selfRisk"))
+             .put("medical", o.optJSONArray("medical") == null ? new JSONArray() : o.optJSONArray("medical"))
              .put("prison", PRISON_GROUP.equals(o.optString("group")))
              .put("mode", "local");
         } catch (Exception ignored) {}

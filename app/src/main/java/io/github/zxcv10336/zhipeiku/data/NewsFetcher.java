@@ -79,6 +79,45 @@ public class NewsFetcher {
         return d.group(1) + "-" + (d.group(2).length() == 2 ? "" : "0") + d.group(2) + "-" + (d.group(3).length() == 2 ? "" : "0") + d.group(3);
     }
 
+    /** 视频检索：在已知视频/普法站点范围内检索，返回 title/url/source/date 并标记 kind=video。
+     *  两路并行（通用“视频”关键词 + B 站站内），合并去重；结果交给内置播放器打开。 */
+    public static void videoSearch(String q, Net.Callback<JSONArray> cb) {
+        if (q == null || q.trim().isEmpty()) { cb.onResult(new JSONArray(), null); return; }
+        String enc;
+        try { enc = java.net.URLEncoder.encode(q.trim(), "UTF-8"); } catch (Exception e) { enc = q.trim(); }
+        String bing = "https://cn.bing.com/search?format=rss&setlang=zh-cn&cc=CN&mkt=zh-CN&q=";
+        String[] queries = {
+                enc + "+%E8%A7%86%E9%A2%91",                       // q 视频
+                enc + "+site%3Abilibili.com",                       // B 站
+                enc + "+site%3Atv.cctv.com",                        // 央视网视频
+                enc + "+site%3Amp.weixin.qq.com",                   // 公众号视频图文
+        };
+        final JSONArray out = new JSONArray();
+        final int[] left = {queries.length};
+        for (String one : queries) {
+            Net.getString(bing + one, (body, err) -> {
+                if (err == null && body != null) {
+                    JSONArray arr = parseRss(body);
+                    synchronized (out) {
+                        for (int i = 0; i < arr.length(); i++) {
+                            JSONObject o = arr.optJSONObject(i);
+                            if (o == null) continue;
+                            boolean dup = false;
+                            for (int j = 0; j < out.length(); j++) if (out.optJSONObject(j).optString("url").equals(o.optString("url"))) dup = true;
+                            if (dup) continue;
+                            try { o.put("kind", "video"); } catch (Exception ignored) {}
+                            out.put(o);
+                        }
+                    }
+                }
+                synchronized (left) {
+                    if (--left[0] > 0) return;
+                    cb.onResult(out, out.length() == 0 ? new Exception("视频检索没有返回结果") : null);
+                }
+            });
+        }
+    }
+
     /** 全网检索：Bing RSS 两页合并去重，返回 title/url/source(站点)/date。 */
     public static void webSearch(String q, Net.Callback<JSONArray> cb) {
         if (q == null || q.trim().isEmpty()) { cb.onResult(new JSONArray(), null); return; }

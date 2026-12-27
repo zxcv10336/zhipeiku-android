@@ -143,6 +143,16 @@ public class LawLibrary {
                     byId.put(o.optString("id"), o);
                 }
             }
+            JSONArray locals = Store.get(ctx).localDocs();
+            for (int li = 0; li < locals.length(); li++) {
+                JSONObject o = locals.optJSONObject(li);
+                if (o == null) continue;
+                JSONObject item = localItem(o);
+                if (!byId.containsKey(item.optString("id"))) {
+                    catalog.add(0, item);
+                    byId.put(item.optString("id"), item);
+                }
+            }
             JSONArray web = webItems();
             for (int i = web.length() - 1; i >= 0; i--) {
                 JSONObject o = web.optJSONObject(i);
@@ -189,6 +199,61 @@ public class LawLibrary {
         return c;
     }
 
+    /** 本地导入条目 → 目录项（level 固定「本地导入」）。 */
+    public static JSONObject localItem(JSONObject row) {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("id", row.optString("id"))
+             .put("name", row.optString("name"))
+             .put("level", LOCAL_LEVEL)
+             .put("publish", row.optString("date"))
+             .put("region", row.optString("region"))
+             .put("kind", row.optString("kind"))
+             .put("local", true)
+             .put("builtin", true)
+             .put("file", "");
+        } catch (Exception ignored) {}
+        return o;
+    }
+
+    public static final String LOCAL_LEVEL = "本地导入";
+
+    /** 导入一部本地法规政策：切分条文、写库、建索引、刷新目录。 */
+    public String importLocal(String name, String region, String kind, String date, String text, String blocksJson) {
+        String id = "local:" + System.currentTimeMillis() + "_" + Math.abs(name.hashCode() % 1000);
+        String bj = blocksJson;
+        if (bj == null) bj = blocksJson(normalize(text));
+        Store.get(ctx).addLocalDoc(id, name, region, kind, date, text, bj);
+        try {
+            Store.get(ctx).indexLawArticles(id, new JSONObject(bj).optJSONArray("blocks"));
+        } catch (Exception ignored) {}
+        JSONObject row = new JSONObject();
+        try {
+            row.put("id", id).put("name", name).put("region", region).put("kind", kind).put("date", date);
+        } catch (Exception ignored) {}
+        JSONObject item = localItem(row);
+        if (!byId.containsKey(id)) { catalog.add(0, item); byId.put(id, item); }
+        return id;
+    }
+
+    /** 删除本地法规并清理索引。 */
+    public void removeLocal(String id) {
+        Store.get(ctx).deleteLocalDoc(id);
+        byId.remove(id);
+        for (int i = catalog.size() - 1; i >= 0; i--) if (id.equals(catalog.get(i).optString("id"))) catalog.remove(i);
+    }
+
+    /** 把纯文本整理成阅读器可用的 markdown：识别“第X条”另起一行、去除多余空格。 */
+    public static String normalize(String raw) {
+        if (raw == null) return "";
+        String s = raw.replace("\r\n", "\n").replace('\r', '\n').replace('\u3000', ' ');
+        s = s.replaceAll("[ \t]+", " ");
+        s = s.replaceAll("\n{3,}", "\n\n");
+        // “第一条”等条文号前补换行，便于目录与条文索引识别
+        s = s.replaceAll("(?<![\n。；;：:])(第[一二三四五六七八九十百千零〇]+条[\s\u3000])", "\n$1");
+        return s.trim();
+    }
+
     public List<JSONObject> catalog() { return catalog; }
 
     public JSONObject item(String id) { return byId.get(id); }
@@ -223,6 +288,21 @@ public class LawLibrary {
     /** 读取法规全文：内置→分块解压；在线→缓存→下载。 */
     public void loadDoc(JSONObject item, DocCallback cb) {
         if (item.optBoolean("web")) { loadWebDoc(item, cb); return; }
+        if (item.optBoolean("local") || item.optString("id").startsWith("local:")) {
+            new Thread(() -> {
+                String bj = Store.get(ctx).localDocBlocks(item.optString("id"));
+                if (bj == null) {
+                    JSONObject row = Store.get(ctx).localDoc(item.optString("id"));
+                    bj = row == null ? null : blocksJson(row.optString("content"));
+                }
+                if (bj == null) { Net.ui(() -> cb.onResult(null, new Exception("本地文件已删除"))); return; }
+                Doc d = parseBlocks(bj);
+                d.meta = item;
+                d.source = "local";
+                Net.ui(() -> cb.onResult(d, null));
+            }, "law-local").start();
+            return;
+        }
         new Thread(() -> {
             try {
                 Doc d = readBuiltin(item.optString("id"), item.optString("file"));

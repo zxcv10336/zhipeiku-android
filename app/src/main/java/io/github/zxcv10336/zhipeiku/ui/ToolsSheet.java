@@ -68,9 +68,9 @@ public class ToolsSheet extends Sheet {
     };
 
     private final int tool;
-    public ToolsSheet(int tool) { this.tool = Math.max(0, Math.min(7, tool)); }
+    public ToolsSheet(int tool) { this.tool = Math.max(0, Math.min(8, tool)); }
 
-    @Override protected String title() { return new String[]{"办案期限计算", "刑期与释放日", "执法文书要点", "办案助手", "减刑假释校验", "罪名与红线速查", "监狱工作要点", "数罪并罚计算"}[tool]; }
+    @Override protected String title() { return new String[]{"办案期限计算", "刑期与释放日", "执法文书要点", "办案助手", "减刑假释校验", "罪名与红线速查", "监狱工作要点", "数罪并罚计算", "现场急救"}[tool]; }
 
     @Override protected void build(LinearLayout content) {
         switch (tool) {
@@ -81,6 +81,7 @@ public class ToolsSheet extends Sheet {
             case 5: crimes(content); break;
             case 6: prisonGuides(content); break;
             case 7: multiSentence(content); break;
+            case 8: firstAid(content); break;
             default: periods(content); break;
         }
     }
@@ -391,6 +392,109 @@ public class ToolsSheet extends Sheet {
             android.content.ClipboardManager cm = (android.content.ClipboardManager) c.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
             cm.setPrimaryClip(android.content.ClipData.newPlainText(t[0], t[1]));
             toast("已复制「" + t[0] + "」");
+        });
+    }
+
+    // ---------- 9. 现场急救 ----------
+    private String aidGroup = "";
+    private String aidQuery = "";
+
+    private void firstAid(LinearLayout content) {
+        TextView tip = G.text(c, "现场第一时间的处置常识：先看判断依据，再按步骤做，最后核对「不能做」和送医红线。急救是争取时间，不是替代医疗；做了处置同样要报告并送医。", 12, false, R.color.ink_3);
+        tip.setLineSpacing(G.dp(c, 3), 1f);
+        content.addView(tip, G.lm(tip, 0, -1, 0, 0, 0, 10));
+
+        EditText search = searchBox("搜索：出血、骨折、窒息、烧伤、中暑…");
+        content.addView(search, G.lm(search, 0, 46, 0, 0, 0, 10));
+
+        final String[] groups = io.github.zxcv10336.zhipeiku.data.FirstAid.groups();
+        List<String> names = new ArrayList<>();
+        names.add("全部");
+        names.addAll(Arrays.asList(groups));
+        content.addView(pills(c, names, 0, i -> { aidGroup = i == 0 ? "" : names.get(i); if (aidRedraw != null) aidRedraw.run(); }), G.lm(content, 0, -2, 0, 0, 0, 12));
+
+        final LinearLayout holder = G.col(c);
+        content.addView(holder, G.lm(holder, 0, -2, 0, 0, 0, 20));
+
+        final Runnable[] draw = new Runnable[1];
+        draw[0] = () -> {
+            holder.removeAllViews();
+            List<String[]> list = io.github.zxcv10336.zhipeiku.data.FirstAid.search(aidQuery, aidGroup);
+            if (list.isEmpty()) {
+                TextView e = G.text(c, "没有匹配的条目，换个词试试", 14, false, R.color.ink_2);
+                G.pad(e, 4, 16, 4, 16);
+                holder.addView(e);
+                return;
+            }
+            for (String[] it : list) aidCard(holder, it);
+        };
+        this.aidRedraw = draw[0];
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int cc) {}
+            @Override public void afterTextChanged(android.text.Editable s) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int cc) { aidQuery = s.toString().trim(); draw[0].run(); }
+        });
+        draw[0].run();
+    }
+
+    private Runnable aidRedraw;
+
+    private void aidCard(LinearLayout content, String[] it) {
+        LinearLayout box = card();
+        content.addView(box, G.lm(box, 0, -2, 0, 0, 0, 12));
+        TextView tg = G.text(c, it[1], 11, true, R.color.accent);
+        box.addView(tg, G.lm(tg, -1, -1, 0, 0, 0, 4));
+        box.addView(G.text(c, it[0], 16, true, R.color.ink), G.lm(box, -1, -1, 0, 0, 0, 6));
+
+        TextView judge = G.text(c, "判断：" + it[2], 13, false, R.color.ink_2);
+        judge.setLineSpacing(G.dp(c, 4), 1f);
+        box.addView(judge, G.lm(judge, 0, -1, 0, 0, 0, 8));
+
+        LinearLayout detail = G.col(c);
+        box.addView(detail, G.lm(detail, 0, -2, 0, 0, 0, 8));
+        TextView stepT = G.text(c, "立即这样做", 12, true, R.color.ink_3);
+        detail.addView(stepT, G.lm(stepT, -1, -1, 0, 0, 0, 4));
+        TextView steps = G.text(c, it[3], 14, false, R.color.ink);
+        steps.setLineSpacing(G.dp(c, 5), 1f);
+        detail.addView(steps, G.lm(steps, 0, -1, 0, 0, 0, 10));
+
+        LinearLayout noBox = G.col(c);
+        G.glassView(noBox, 1, 16);
+        G.pad(noBox, 12, 10, 12, 10);
+        detail.addView(noBox, G.lm(noBox, 0, -1, 0, 0, 0, 10));
+        noBox.addView(G.text(c, "绝对不能做", 12, true, R.color.danger), G.lm(noBox, -1, -1, 0, 0, 0, 4));
+        TextView no = G.text(c, it[4], 13, false, R.color.ink_2);
+        no.setLineSpacing(G.dp(c, 4), 1f);
+        noBox.addView(no);
+
+        LinearLayout goBox = G.row(c);
+        G.pad(goBox, 0, 2, 0, 0);
+        goBox.addView(G.text(c, "送医红线", 12, true, R.color.warn), G.lm(goBox, -2, -2, 0, 0, 8, 0));
+        TextView go = G.text(c, it[5], 13, false, R.color.ink_2);
+        go.setLineSpacing(G.dp(c, 4), 1f);
+        goBox.addView(go, new LinearLayout.LayoutParams(0, -2, 1f));
+        detail.addView(goBox);
+        detail.setVisibility(View.GONE);
+
+        LinearLayout acts = G.row(c);
+        box.addView(acts, G.lm(acts, 0, -2, 0, 0, 0, 0));
+        TextView more = G.text(c, "展开步骤", 13, true, R.color.accent);
+        more.setPadding(G.dp(c, 10), G.dp(c, 8), G.dp(c, 10), G.dp(c, 8));
+        acts.addView(more, G.lm(more, -1, -1, 0, 0, 8, 0));
+        final boolean[] ex = {false};
+        more.setOnClickListener(v -> {
+            ex[0] = !ex[0];
+            detail.setVisibility(ex[0] ? View.VISIBLE : View.GONE);
+            more.setText(ex[0] ? "收起" : "展开步骤");
+        });
+        TextView copy = G.text(c, "复制", 13, true, R.color.ink_2);
+        copy.setPadding(G.dp(c, 10), G.dp(c, 8), G.dp(c, 10), G.dp(c, 8));
+        acts.addView(copy, G.lm(copy, -1, -1, 0, 0, 0, 0));
+        copy.setOnClickListener(v -> {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) c.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+            String all = it[0] + "\n判断：" + it[2] + "\n立即这样做：\n" + it[3] + "\n绝对不能做：" + it[4] + "\n送医红线：" + it[5];
+            cm.setPrimaryClip(android.content.ClipData.newPlainText(it[0], all));
+            toast("已复制「" + it[0] + "」");
         });
     }
 

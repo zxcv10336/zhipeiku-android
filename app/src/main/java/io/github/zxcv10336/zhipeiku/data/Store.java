@@ -16,7 +16,7 @@ import java.util.List;
 /** 本地数据：收藏、分析历史、在线法规缓存、条文索引、在线目录。 */
 public class Store extends SQLiteOpenHelper {
     private static final String NAME = "zhipeiku.db";
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
     public static final int INDEX_VERSION = 3;   // 条文索引结构变化时递增，触发重建
 
     private static Store instance;
@@ -42,10 +42,18 @@ public class Store extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE article(law_id TEXT, idx INTEGER, text TEXT)");
         db.execSQL("CREATE TABLE catalog_new(id TEXT PRIMARY KEY, level TEXT, name TEXT, publish TEXT, path TEXT, added INTEGER)");
         db.execSQL("CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT)");
+        db.execSQL(LOCAL_DDL);
     }
+
+    private static final String LOCAL_DDL = "CREATE TABLE IF NOT EXISTS local_doc(id TEXT PRIMARY KEY, name TEXT, region TEXT, kind TEXT, date TEXT, content TEXT, blocks TEXT, added INTEGER, owner TEXT DEFAULT '')";
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldV, int newV) {
+        if (oldV == 2) {
+            // v3：新增本地导入法规政策表，其余数据不动
+            db.execSQL(LOCAL_DDL);
+            return;
+        }
         if (oldV < 2) {
             // v2：收藏与历史按账号隔离；旧数据 owner 为空串，所有账号可见
             db.execSQL("DROP TABLE IF EXISTS fav");
@@ -223,6 +231,60 @@ public class Store extends SQLiteOpenHelper {
         int n = c.moveToFirst() ? c.getInt(0) : 0;
         c.close();
         return n;
+    }
+
+    // ---------- 本地导入法规 / 政策 ----------
+    public void addLocalDoc(String id, String name, String region, String kind, String date, String content, String blocks) {
+        ContentValues v = new ContentValues();
+        v.put("id", id); v.put("name", name); v.put("region", region); v.put("kind", kind);
+        v.put("date", date); v.put("content", content); v.put("blocks", blocks);
+        v.put("added", System.currentTimeMillis()); v.put("owner", owner());
+        getWritableDatabase().insertWithOnConflict("local_doc", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public void updateLocalDocMeta(String id, String name, String region, String kind, String date) {
+        ContentValues v = new ContentValues();
+        v.put("name", name); v.put("region", region); v.put("kind", kind); v.put("date", date);
+        getWritableDatabase().update("local_doc", v, "id=?", new String[]{id});
+    }
+
+    public JSONArray localDocs() {
+        JSONArray arr = new JSONArray();
+        Cursor c = getReadableDatabase().rawQuery("SELECT id,name,region,kind,date,added,length(content) FROM local_doc WHERE owner='' OR owner=? ORDER BY added DESC", new String[]{owner()});
+        while (c.moveToNext()) {
+            try {
+                arr.put(new JSONObject().put("id", c.getString(0)).put("name", c.getString(1)).put("region", c.getString(2))
+                        .put("kind", c.getString(3)).put("date", c.getString(4)).put("added", c.getLong(5)).put("chars", c.getInt(6)));
+            } catch (Exception ignored) {}
+        }
+        c.close();
+        return arr;
+    }
+
+    /** 本地法规正文的 blocks JSON（与离线库同结构）。 */
+    public String localDocBlocks(String id) {
+        Cursor c = getReadableDatabase().rawQuery("SELECT blocks FROM local_doc WHERE id=?", new String[]{id});
+        String s = c.moveToFirst() ? c.getString(0) : null;
+        c.close();
+        return s;
+    }
+
+    public JSONObject localDoc(String id) {
+        Cursor c = getReadableDatabase().rawQuery("SELECT id,name,region,kind,date,content,added FROM local_doc WHERE id=?", new String[]{id});
+        JSONObject o = null;
+        if (c.moveToFirst()) {
+            try {
+                o = new JSONObject().put("id", c.getString(0)).put("name", c.getString(1)).put("region", c.getString(2))
+                        .put("kind", c.getString(3)).put("date", c.getString(4)).put("content", c.getString(5)).put("added", c.getLong(6));
+            } catch (Exception ignored) {}
+        }
+        c.close();
+        return o;
+    }
+
+    public void deleteLocalDoc(String id) {
+        getWritableDatabase().delete("local_doc", "id=?", new String[]{id});
+        getWritableDatabase().delete("article", "law_id=?", new String[]{id});
     }
 
     // ---------- 在线目录 ----------

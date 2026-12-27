@@ -110,6 +110,7 @@ public class LLMClient {
            .append("issues(数组，每项{aspect:角度, text:分析}，角度从“事件定性/罪犯法律责任/民警职权与程序/罪犯权利保障/事故与责任”中按需选取，3-6条)，")
            .append("laws(数组，每项{law:法规简称,article:条号整数,note:适用说明}，最多8条，条号必须准确，不确定填0)，")
            .append("onsite(字符串数组，现场处置步骤，按时间顺序，每条以“时间：动作”格式，如“0–1分钟：…”，5-8条)，")
+           .append("medical(字符串数组，涉及人员受伤、突发疾病、自伤、中毒、烧伤、触电、中暑等情形时的现场医学处置步骤，按“看到什么 → 立刻做什么”写，含止血、心肺复苏、固定、体位、禁忌与送医红线，3-6条；不涉及人身伤害时给空数组)，")
            .append("reports(字符串数组，需要报告或报请的对象、时限和内容，2-4条)，")
            .append("evidence(字符串数组，需要固定的证据与记录，4-7条)，")
            .append("selfRisk(字符串数组，民警自身容易踩的红线与防范，3-5条)，")
@@ -117,6 +118,7 @@ public class LLMClient {
            .append("limitation(字符串，相关期限/时效提示)。\n")
            .append("要求：区分“罪犯违纪”与“又犯罪”的处理路径；民警使用戒具、警械、搜查、惩戒必须写明法律依据和审批程序；")
            .append("不得建议任何法外处置、体罚、变相处罚或隐瞒事故的内容；条号只引用你确定的内容。\n")
+           .append("医学处置只能是现场第一时间的急救措施（压迫止血、心肺复苏、固定、体位、降温、冲洗、不催吐不塞物等），必须同时提示呼叫急救与送医；不得给出用药剂量、不得建议由民警实施超出急救范围的医疗操作。\n")
            .append("参考：本地规则引擎匹配到的狱内执法场景如下，法条与处置要点可优先采用，可补充但不得编造条号：\n")
            .append(localRef == null ? "" : localRef.toString());
         if (retrievedContext != null && !retrievedContext.isEmpty()) {
@@ -137,7 +139,7 @@ public class LLMClient {
                 if (parsed == null) parsed = new JSONObject().put("mode", "ai_text").put("text", content);
                 else {
                     parsed.put("mode", "ai").put("prison", true);
-                    for (String k : new String[]{"issues", "onsite", "reports", "selfRisk"}) if (!parsed.has(k)) parsed.put(k, new JSONArray());
+                    for (String k : new String[]{"issues", "onsite", "reports", "selfRisk", "medical"}) if (!parsed.has(k)) parsed.put(k, new JSONArray());
                 }
                 cb.onResult(parsed, null);
             } catch (Exception e) { cb.onResult(null, e); }

@@ -25,6 +25,8 @@
         <activity android:name=".ui.AnalysisActivity" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.LawReaderActivity" />
         <activity android:name=".ui.SearchActivity" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.ImportActivity" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.VideoActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:hardwareAccelerated="true" />
         <activity android:name=".ui.SettingsActivity" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.AccountActivity" android:windowSoftInputMode="adjustResize" />
         <provider

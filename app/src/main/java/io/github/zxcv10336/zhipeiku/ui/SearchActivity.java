@@ -168,6 +168,7 @@ public class SearchActivity extends FragmentActivity {
                 });
             }).start();
             web(qq);
+            videos(qq);
         }
     }
 
@@ -205,6 +206,32 @@ public class SearchActivity extends FragmentActivity {
                 groups.addView(more, Math.min(pos + 1 + (err == null && arr != null ? Math.min(arr.length(), 20) : 0), groups.getChildCount()));
             }));
         }).start();
+    }
+
+    /** 视频检索：与网页分开一组，点开用内置播放器。 */
+    private void videos(String q) {
+        header("法律视频");
+        TextView st = G.text(this, "正在检索视频源（B 站 · 央视网 · 公众号）…", 14, false, R.color.ink_2);
+        G.pad(st, 4, 10, 4, 4);
+        groups.addView(st);
+        final int pos = groups.indexOfChild(st);
+        new Thread(() -> io.github.zxcv10336.zhipeiku.data.NewsFetcher.videoSearch(q, (arr, err) -> runOnUiThread(() -> {
+            if (st.getParent() == null) return;
+            int idx = groups.indexOfChild(st);
+            groups.removeView(st);
+            if (err != null || arr == null || arr.length() == 0) {
+                TextView none = G.text(this, "视频源没有返回结果", 14, false, R.color.ink_3);
+                G.pad(none, 4, 8, 4, 8);
+                groups.addView(none, Math.max(0, idx));
+                return;
+            }
+            int n = Math.min(arr.length(), 8);
+            for (int i = 0; i < n; i++) {
+                JSONObject o = arr.optJSONObject(i);
+                String meta = "视频 · " + o.optString("source") + (o.optString("date").isEmpty() ? "" : " · " + o.optString("date"));
+                groups.addView(item(o.optString("title"), meta, v -> VideoActivity.start(this, o.optString("url"), o.optString("title"))), Math.max(0, idx) + i);
+            }
+        }))).start();
     }
 
     private void header(String s) {

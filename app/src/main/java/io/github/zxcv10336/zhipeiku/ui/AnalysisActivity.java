@@ -305,6 +305,33 @@ public class AnalysisActivity extends FragmentActivity {
             }
         }
 
+        // 现场医学处置
+        JSONArray med = r.optJSONArray("medical");
+        if (med != null && med.length() > 0) {
+            body.addView(G.label(this, "现场医学处置"), sectionLp(false));
+            LinearLayout box = G.col(this);
+            G.glassView(box, 1, 20);
+            G.pad(box, 14, 10, 14, 6);
+            body.addView(box, G.lm(box, 0, -1, 0, 10, 0, 0));
+            for (int i = 0; i < med.length(); i++) {
+                LinearLayout w = G.row(this);
+                G.pad(w, 0, 5, 0, 5);
+                View rule = new View(this);
+                rule.setBackground(G.rule(this, true));
+                w.addView(rule, G.lm(rule, 3, -1, 0, 3, 12, 3));
+                TextView t = G.text(this, med.optString(i), 14, false, R.color.ink);
+                t.setLineSpacing(G.dp(this, 3), 1f);
+                w.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+                box.addView(w);
+            }
+            TextView more = G.text(this, "急救大全：出血、骨折、窒息、烧伤、中毒、中暑、电击、职业暴露 →「狱警工具 · 现场急救」", 12, true, R.color.accent);
+            more.setLineSpacing(G.dp(this, 2), 1f);
+            G.pad(more, 0, 8, 0, 8);
+            more.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class)
+                    .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tool", 8)));
+            box.addView(more);
+        }
+
         // 报告与报请
         JSONArray reps = r.optJSONArray("reports");
         if (reps != null && reps.length() > 0) {
@@ -377,8 +404,8 @@ public class AnalysisActivity extends FragmentActivity {
         if (prison && r.optJSONArray("issues") != null) {
             body.addView(G.label(this, "相关工具"), sectionLp(false));
             FlowLayout tools = new FlowLayout(this);
-            String[] tn = {"期限计算", "文书要点", "办案助手", "减刑假释", "罪名与红线", "工作要点"};
-            int[] tid = {0, 2, 3, 4, 5, 6};
+            String[] tn = {"期限计算", "文书要点", "办案助手", "减刑假释", "罪名与红线", "工作要点", "现场急救"};
+            int[] tid = {0, 2, 3, 4, 5, 6, 8};
             for (int i = 0; i < tn.length; i++) {
                 final int tool = tid[i];
                 TextView t = G.tag(this, tn[i], R.color.ink);
@@ -387,6 +414,11 @@ public class AnalysisActivity extends FragmentActivity {
                         .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tool", tool)));
                 tools.addView(t, tagLp());
             }
+            TextView vid = G.tag(this, "看相关视频", R.color.accent);
+            vid.setForeground(G.ripple(this, 20));
+            vid.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class)
+                    .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("video", true)));
+            tools.addView(vid, tagLp());
             body.addView(tools, G.lm(tools, 0, -1, 0, 12, 0, 0));
         }
 

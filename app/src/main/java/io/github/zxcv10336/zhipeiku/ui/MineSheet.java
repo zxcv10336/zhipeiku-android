@@ -56,6 +56,10 @@ public class MineSheet extends Sheet {
                 v -> startActivity(new Intent(c, SettingsActivity.class))));
         list.addView(action(R.drawable.ic_s_search, "全网检索", "法规、条文、案例与全网公开网页", v ->
                 startActivity(new Intent(c, SearchActivity.class))));
+        list.addView(action(R.drawable.ic_s_doc, "本地法规与制度", "导入本省法规、省局文件、本单位操作流程（txt · md · docx · 粘贴）",
+                v -> startActivity(new Intent(c, ImportActivity.class))));
+        list.addView(action(R.drawable.ic_s_news, "法律视频", "普法、罪名解读、急救演示，站内播放",
+                v -> ((MainActivity) requireActivity()).openSheet(new VideoSheet())));
         list.addView(action(R.drawable.ic_s_cloud, "更新法规目录", "比对在线目录，并全网检索新公布的法规", v -> {
             UpdatePanel panel = new UpdatePanel(requireActivity());
             panel.show();

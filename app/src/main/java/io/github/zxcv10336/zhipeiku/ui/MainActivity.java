@@ -67,8 +67,10 @@ public class MainActivity extends FragmentActivity {
     /** 从分析页“相关工具”跳转：回到首页并打开对应狱警工具面板。 */
     private void openToolFromIntent(Intent intent) {
         final int t = intent.getIntExtra("tool", 0);
+        final boolean video = intent.getBooleanExtra("video", false);
         intent.removeExtra("tool");
-        home.postDelayed(() -> openSheet(new ToolsSheet(t)), 120);
+        intent.removeExtra("video");
+        home.postDelayed(() -> openSheet(video ? new VideoSheet() : new ToolsSheet(t)), 120);
     }
 
     public void openSheet(Fragment f) {
