@@ -170,7 +170,8 @@ public class HomeView extends ScrollView {
                 {"办案助手", "案情 → 条款 · 证据", "shield"},
                 {"监管法规速查", "监狱法 · 民警执法", "book"},
                 {"罪名与红线", "罪犯狱内 · 民警自身", "gavel"},
-                {"罪犯管理要点", "会见 · 释放 · 值班", "user"},
+                {"监狱工作要点", "刑罚执行 · 教育 · 侦查 · 生产", "user"},
+                {"数罪并罚计算", "漏罪 · 又犯罪", "scale"},
         };
         for (int r = 0; r < 3; r++) {
             LinearLayout line = G.row(c);
@@ -283,6 +284,7 @@ public class HomeView extends ScrollView {
                 case 9: a.openSheet(new LibrarySheet(1)); break;
                 case 10: a.openSheet(new ToolsSheet(5)); break;
                 case 11: a.openSheet(new ToolsSheet(6)); break;
+                case 12: a.openSheet(new ToolsSheet(7)); break;
                 default: a.openSheet(new LibrarySheet()); break;
             }
         });

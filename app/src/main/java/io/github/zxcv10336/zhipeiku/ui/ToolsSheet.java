@@ -32,6 +32,9 @@ public class ToolsSheet extends Sheet {
     private static final String RULE_NOTE = "计算规则（《刑事诉讼法》第105条）：期间以时、日、月计算，开始的时和日不算在期间以内；法定期间不包括路途上的时间；期满最后一日为节假日的，以节假日后的第一日为期满日期，但犯罪嫌疑人、被告人或者罪犯在押期间，应当至期满之日为止，不得因节假日而延长。";
 
     private static final String[][] PERIODS = {
+            {"【刑罚执行】对罪犯禁闭的最长期限", "15", "《监狱法》第58条：对罪犯处以禁闭的期限为7天以上15天以下（此处按最长15日计）。"},
+            {"【刑罚执行】对罪犯禁闭的最短期限", "7", "《监狱法》第58条：对罪犯处以禁闭的期限为7天以上15天以下（此处按最短7日计）。"},
+            {"【劳动生产】罪犯工伤认定申请（参照）", "30", "《监狱法》第73条：罪犯在劳动中致伤、致残或者死亡的，由监狱参照国家劳动保险的有关规定处理；《工伤保险条例》第17条：用人单位应当自事故伤害发生之日起30日内提出工伤认定申请（参照适用）。"},
             {"【监管】判决生效后交付执行的法律文书送达", "10", "《刑事诉讼法》第264条：罪犯被交付执行刑罚的时候，应当由交付执行的人民法院在判决生效后十日内将有关的法律文书送达公安机关、监狱或者其他执行机关。"},
             {"【监管】收监后向罪犯家属发出通知书", "5", "《监狱法》第20条：罪犯入监后，监狱应当通知罪犯家属。通知书应当自收监之日起五日内发出。"},
             {"【监管】法院对减刑、假释建议的审核裁定", "30", "《刑事诉讼法》第273条：人民法院应当自收到减刑建议书之日起一个月内予以审核裁定（按30日计）；案情复杂或者情况特殊的，可以延长一个月。"},
@@ -65,9 +68,9 @@ public class ToolsSheet extends Sheet {
     };
 
     private final int tool;
-    public ToolsSheet(int tool) { this.tool = Math.max(0, Math.min(6, tool)); }
+    public ToolsSheet(int tool) { this.tool = Math.max(0, Math.min(7, tool)); }
 
-    @Override protected String title() { return new String[]{"办案期限计算", "刑期与释放日", "执法文书要点", "办案助手", "减刑假释校验", "罪名与红线速查", "罪犯管理要点"}[tool]; }
+    @Override protected String title() { return new String[]{"办案期限计算", "刑期与释放日", "执法文书要点", "办案助手", "减刑假释校验", "罪名与红线速查", "监狱工作要点", "数罪并罚计算"}[tool]; }
 
     @Override protected void build(LinearLayout content) {
         switch (tool) {
@@ -76,7 +79,8 @@ public class ToolsSheet extends Sheet {
             case 3: assistant(content); break;
             case 4: parole(content); break;
             case 5: crimes(content); break;
-            case 6: templates(content, "监管"); break;
+            case 6: prisonGuides(content); break;
+            case 7: multiSentence(content); break;
             default: periods(content); break;
         }
     }
@@ -321,6 +325,126 @@ public class ToolsSheet extends Sheet {
         }
     }
 
+    private static final String[][] GUIDE_TEMPLATES = {
+            {"收监审查与不予收监处理要点", "刑罚执行", "1. 文书核对：判决书、裁定书、执行通知书、起诉书副本、结案登记表等是否齐全，刑期起止与羁押折抵是否明确；\n2. 身体检查：《监狱法》第17条，收监时应当对罪犯进行身体检查；\n3. 不予收监：《监狱法》第17条，经检查有严重疾病需要保外就医的、怀孕或者正在哺乳自己婴儿的妇女，可以暂不收监，由交付执行的人民法院决定暂予监外执行；\n4. 罪犯生活不能自理、适用暂予监外执行不致危害社会的，按规定程序办理；\n5. 人身与物品检查、个人财产登记、照相与信息录入；\n6. 通知家属：《监狱法》第20条，自收监之日起五日内发出通知书；\n7. 档案：收监登记表、体检表、物品清单、暂不收监文书归档。"},
+            {"暂予监外执行提请与收监要点", "刑罚执行", "1. 条件：《刑事诉讼法》第265条，患有严重疾病需要保外就医、怀孕或者正在哺乳自己婴儿的妇女、生活不能自理且适用暂予监外执行不致危害社会；对适用保外就医可能有社会危险性的罪犯，或者自伤自残的罪犯，不得保外就医；\n2. 程序：在监狱服刑期间由监狱审查同意后提请省级监狱管理机关批准，并抄送人民检察院；\n3. 保证人：需要保证人的，核实保证人条件与保证书；\n4. 收监情形：《刑事诉讼法》第268条，不符合条件、严重违反规定、暂予监外执行情形消失而刑期未满的，及时收监；\n5. 期限与矫正：暂予监外执行期间计入刑期，由社区矫正机构负责矫正；\n6. 检察监督：批准决定、收监决定均需通报检察机关。"},
+            {"罪犯申诉、控告、检举处理要点", "刑罚执行", "1. 《监狱法》第24条：对罪犯提出的申诉、控告、检举材料，监狱应当及时转递，不得扣押；\n2. 登记：收到时间、材料形式、去向、转递时间与经办人；\n3. 罪犯写给监狱上级机关或司法机关的信件不受检查（《监狱法》第47条）；\n4. 配合处理：人民检察院、人民法院处理罪犯申诉、控告时，监狱应当配合提供材料；\n5. 罪犯的检举涉及狱内案件线索的，按狱内侦查程序登记初查；\n6. 不得因罪犯申诉、控告而对其处罚，防止打击报复。"},
+            {"入监教育与评估要点", "教育改造", "1. 基本信息与犯罪史、身体状况、心理测评、文化程度与职业技能摸底；\n2. 入监教育内容：监规纪律、权利义务、认罪悔罪、服刑指导与改造规划；\n3. 评估：危险程度、心理状况、改造难度，确定分管分押与重点关注等级；\n4. 个别谈话：建立首份个别教育档案，明确包教民警；\n5. 衔接：与送押单位、家属、原判法院核对材料，办理接见告知；\n6. 归档：入监教育考核结果、评估表、心理测报告入卷。"},
+            {"个别教育与心理危机干预记录要点", "教育改造", "1. 谈话起止时间、地点、包教民警与记录人；\n2. 触发事由：违规、情绪异常、家庭变故、涉诉涉访、人际冲突；\n3. 罪犯陈述要点与情绪、睡眠、饮食等状态观察；\n4. 危机信号：自伤自残倾向、绝望言语、拒绝进食等，立即上报并采取监护措施；\n5. 处置：心理疏导、转介心理矫治部门、医疗会诊、调整劳动岗位；\n6. 后续：重点关注等级、下次谈话时间、通报监区与家属联系情况。"},
+            {"出监教育与释放衔接评估要点", "教育改造", "1. 出监教育内容：政策前途教育、就业指导、社会适应、心理健康教育；\n2. 改造质量评估：服刑表现、计分考核、奖惩记录、职业技能证书；\n3. 危险性与再犯风险评估，重点人员列为重点帮教对象；\n4. 衔接：向罪犯居住地司法所、公安机关书面告知，落实帮教与安置帮教衔接；\n5. 文书：刑满释放证明、评估意见、职业技能证明材料；\n6. 回访与统计：出监评估结果归档，按规定报送上级机关。"},
+            {"教育改造工作台账清单", "教育改造", "1. 年度、季度教育改造计划与总结；\n2. 入监教育、出监教育名册与考核记录；\n3. 思想、文化、职业技术教育的课程表、教案、考勤与成绩；\n4. 个别教育谈话记录与包教民警分工表；\n5. 心理测评、心理咨询与危机干预记录；\n6. 监区文化活动、亲情帮教、社会帮教记录；\n7. 教育经费、设施设备与教材台账。"},
+            {"狱内案件线索登记与初查要点", "狱内侦查", "1. 线索来源：罪犯检举、民警发现、监控巡查、信访件、检察机关移送；\n2. 登记：时间、地点、人员、线索内容、可靠性初判、登记人；\n3. 初查：不暴露意图的前提下核实线索，调取监控、核对人员位置；\n4. 立案：达到立案条件的按《刑事诉讼法》规定立案侦查，制作立案文书；\n5. 线索处置：不予立案的说明理由并留档；涉及民警违纪的移交纪检监察；\n6. 保密：知悉范围最小化，防止串供、毁证、打击报复。"},
+            {"狱内案件证据固定清单", "狱内侦查", "1. 现场：照片、录像、绘图、勘验笔录；\n2. 物证：作案工具、血迹、衣物等提取、封装、扣押清单与保管链；\n3. 电子证据：监控录像导出并记录导出人、时间、设备编号；\n4. 言词证据：被害人陈述、证人证言、犯罪嫌疑人讯问笔录，注明起止时间；\n5. 鉴定：伤情鉴定、精神病鉴定、DNA 等送检记录；\n6. 辨认笔录、侦查实验等；\n7. 全部材料按诉讼卷宗目录归档，随案移送。"},
+            {"劳动现场安全管理要点", "劳动生产", "1. 岗前教育：安全操作规程、危险源告知、防护用品佩戴；\n2. 工具管理：进出清点、编号登记、领用签字，锐器与易燃易爆物品专人保管；\n3. 现场巡查：民警带队、定岗定位、禁止串岗，监控无死角；\n4. 特种作业：持证上岗、设备定期检验，罪犯不得从事规定的禁忌作业；\n5. 劳动时间：《监狱法》第71条，参照国家有关劳动工时的规定执行，保障休息日；\n6. 收工：清点人数与工具，工完场净，水电气关闭检查签字。"},
+            {"罪犯工伤处置记录要点", "劳动生产", "1. 现场救护与送医时间、医疗机构诊断结论；\n2. 事故报告：按规定时限上报监狱安全生产管理部门与上级机关；\n3. 证据固定：现场照片、设备状态、证人证言、监控录像；\n4. 认定与处理：《监狱法》第73条参照国家劳动保险规定处理，参照《工伤保险条例》规定的期限提出认定申请；\n5. 家属告知与会见安排；\n6. 整改：事故原因分析、责任认定、整改措施与复查记录。"},
+            {"劳动报酬与劳动保护要点", "劳动生产", "1. 《监狱法》第72条：对参加劳动的罪犯，应当按照有关规定给予报酬并执行国家有关劳动保护的规定；\n2. 报酬核算：劳动定额、计分考核、发放标准与公示，发放记录由罪犯签字确认；\n3. 劳动保护：防护用品、职业健康检查、有害岗位轮换；\n4. 禁止事项：不得安排超时劳动、不得使用罪犯从事禁忌作业；\n5. 台账：报酬发放表、劳保用品领用表、职业健康档案。"},
+    };
+
+    private void prisonGuides(LinearLayout content) {
+        TextView tip = G.text(c, "按监狱工作的四个板块整理的要点清单：刑罚执行、教育改造、狱内侦查、劳动生产，加上日常管理。供自查与培训使用，不是法定格式。", 12, false, R.color.ink_3);
+        tip.setLineSpacing(G.dp(c, 3), 1f);
+        content.addView(tip, G.lm(tip, 0, -1, 0, 0, 0, 10));
+        final String[] TAGS = {"全部", "刑罚执行", "教育改造", "狱内侦查", "劳动生产", "日常管理"};
+        List<String[]> all = new ArrayList<>(Arrays.asList(GUIDE_TEMPLATES));
+        for (String[] t : MORE_TEMPLATES) all.add(t);
+        final LinearLayout[] holder = new LinearLayout[1];
+        holder[0] = G.col(c);
+        final int[] sel = {0};
+        java.util.function.Consumer<Integer> draw = idx -> {
+            holder[0].removeAllViews();
+            String tag = idx == 0 ? null : TAGS[idx];
+            for (String[] t : all) {
+                String tg = t.length > 2 ? t[2] : "日常管理";
+                if (tag != null && !tag.equals(tg)) continue;
+                addTemplateCard(holder[0], t);
+            }
+        };
+        content.addView(pills(c, Arrays.asList(TAGS), 0, i -> { sel[0] = i; draw.accept(i); }), G.lm(content, 0, -2, 0, 0, 0, 12));
+        content.addView(holder[0], G.lm(holder[0], 0, -2, 0, 0, 0, 0));
+        draw.accept(0);
+    }
+
+    private void addTemplateCard(LinearLayout content, String[] t) {
+        LinearLayout box = card();
+        content.addView(box, G.lm(box, 0, -2, 0, 0, 0, 12));
+        if (t.length > 2) {
+            TextView tg = G.text(c, t[2], 11, true, R.color.accent);
+            box.addView(tg, G.lm(tg, -1, -1, 0, 0, 0, 4));
+        }
+        box.addView(G.text(c, t[0], 16, true, R.color.ink), G.lm(box, -1, -1, 0, 0, 0, 6));
+        TextView body = G.text(c, t[1], 13, false, R.color.ink_2);
+        body.setLineSpacing(G.dp(c, 4), 1f);
+        body.setMaxLines(4);
+        body.setEllipsize(TextUtils.TruncateAt.END);
+        box.addView(body, G.lm(body, 0, -1, 0, 0, 0, 8));
+        LinearLayout acts = G.row(c);
+        box.addView(acts, G.lm(acts, 0, -2, 0, 0, 0, 0));
+        final boolean[] expanded = {false};
+        TextView more = G.text(c, "展开全文", 13, true, R.color.accent);
+        more.setPadding(G.dp(c, 10), G.dp(c, 8), G.dp(c, 10), G.dp(c, 8));
+        acts.addView(more, G.lm(more, -1, -1, 0, 0, 8, 0));
+        more.setOnClickListener(v -> { expanded[0] = !expanded[0]; body.setMaxLines(expanded[0] ? Integer.MAX_VALUE : 4); more.setText(expanded[0] ? "收起" : "展开全文"); });
+        TextView copy = G.text(c, "复制", 13, true, R.color.ink_2);
+        copy.setPadding(G.dp(c, 10), G.dp(c, 8), G.dp(c, 10), G.dp(c, 8));
+        acts.addView(copy, G.lm(copy, -1, -1, 0, 0, 0, 0));
+        copy.setOnClickListener(v -> {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) c.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText(t[0], t[1]));
+            toast("已复制「" + t[0] + "」");
+        });
+    }
+
+    // ---------- 8. 数罪并罚 ----------
+    private int msKind = 0;
+
+    private void multiSentence(LinearLayout content) {
+        TextView tip = G.text(c, "按《刑法》第69条、第70条、第71条估算数罪并罚后的执行区间。并罚决定刑期由法院在法定幅度内裁量，这里给出的是下限与上限。", 12, false, R.color.ink_3);
+        tip.setLineSpacing(G.dp(c, 3), 1f);
+        content.addView(tip, G.lm(tip, 0, -1, 0, 0, 0, 10));
+        content.addView(pills(c, Arrays.asList("判决宣告后发现漏罪（第70条）", "刑罚执行中又犯罪（第71条）"), 0, i -> msKind = i));
+        heading(content, "原判刑期（年）与已执行（年）", 8);
+        LinearLayout row = G.row(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        content.addView(row, G.lm(row, 0, -2, 0, 0, 0, 12));
+        EditText a = dateField(content, "原判刑期", "10");
+        EditText e = dateField(content, "已执行", "3");
+        a.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        row.addView(a, G.lm(a, 0, 46, 0, 0, 8, 0));
+        row.addView(e, G.lm(e, 0, 46, 0, 0, 0, 0));
+        heading(content, "新判决刑期（年）", 8);
+        EditText b = dateField(content, "漏罪或又犯罪的判决刑期", "5");
+        b.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        content.addView(b, G.lm(b, 0, 46, 0, 0, 0, 12));
+        TextView calc = button("计算执行区间", null);
+        content.addView(calc, G.lm(calc, 0, 48, 0, 2, 0, 12));
+        result = G.col(c);
+        result.setVisibility(View.GONE);
+        content.addView(result, G.lm(result, 0, -2, 0, 0, 0, 0));
+        TextView rule = G.text(c, "依据：《刑法》第69条——有期徒刑总和刑期不满35年的，最高不能超过20年；总和刑期在35年以上的，最高不能超过25年。第70条（漏罪）——先并后减，已经执行的刑期计算在新判决决定的刑期以内。第71条（又犯罪）——先减后并，把前罪未执行的刑期与新罪判决的刑期并罚。", 12, false, R.color.ink_3);
+        rule.setLineSpacing(G.dp(c, 3), 1f);
+        content.addView(rule, G.lm(rule, 0, -1, 0, 4, 0, 0));
+        calc.setOnClickListener(v -> {
+            try {
+                double A = Double.parseDouble(a.getText().toString().trim()), E = Double.parseDouble(e.getText().toString().trim()), B = Double.parseDouble(b.getText().toString().trim());
+                if (A <= 0 || B <= 0 || E < 0) throw new Exception();
+                double base = msKind == 0 ? A : Math.max(0, A - E);
+                double sum = base + B, cap = sum >= 35 ? 25 : 20;
+                double lo = Math.max(base, B), hi = Math.min(sum, cap);
+                double served = msKind == 0 ? E : 0;
+                result.removeAllViews(); result.setVisibility(View.VISIBLE);
+                LinearLayout box = card();
+                result.addView(box, G.lm(box, 0, -2, 0, 0, 0, 0));
+                String name = msKind == 0 ? "漏罪并罚（先并后减）" : "又犯罪并罚（先减后并）";
+                box.addView(G.text(c, name, 13, false, R.color.ink_2), G.lm(box, -1, -1, 0, 0, 0, 2));
+                TextView big = G.text(c, fmt(lo - served) + " 至 " + fmt(hi - served), 26, true, R.color.accent);
+                box.addView(big, G.lm(big, -1, -1, 0, 0, 0, 6));
+                note(box, "法院新决定执行的刑期区间：" + fmt(lo) + " 至 " + fmt(hi) + "（并罚上限 " + (int) cap + " 年）。");
+                note(box, msKind == 0 ? "已执行的 " + fmt(E) + " 计入新决定的刑期，罪犯还需执行的时间如上。" : "前罪未执行 " + fmt(A - E) + " 与新罪 " + fmt(B) + " 并罚，新决定执行的刑期从并罚决定之日起计算。");
+            } catch (Exception ex) { toast("请填写正确的数字"); }
+        });
+    }
+
     // ---------- 3. 文书要点 ----------
     private void templates(LinearLayout content, String onlyTag) {
         TextView tip = G.text(c, "以下是各类执法记录与文书的要点清单，供自查与培训使用，不是法定格式；正式文书请以本机关现行格式文书为准。", 12, false, R.color.ink_3);
@@ -367,7 +491,7 @@ public class ToolsSheet extends Sheet {
         TextView tip = G.text(c, "输入案情要点，助手会从全库条文中找出可能涉及的条款；配置了大模型接口时，还会给出办案程序、法定期限、证据清单与风险提示。结果仅供参考，不替代法制审核。", 12, false, R.color.ink_3);
         tip.setLineSpacing(G.dp(c, 3), 1f);
         content.addView(tip, G.lm(tip, 0, -1, 0, 0, 0, 10));
-        List<String> kinds = Arrays.asList("监狱管理", "刑事案件", "治安案件");
+        List<String> kinds = Arrays.asList("刑罚执行", "教育改造", "狱内侦查", "劳动生产", "刑事案件", "治安案件");
         content.addView(pills(c, kinds, 0, i -> kindIdx = i));
 
         EditText input = new EditText(c);
@@ -403,7 +527,7 @@ public class ToolsSheet extends Sheet {
                     JSONObject a = r.optJSONObject(i);
                     if (a != null) ctx.append("《").append(a.optString("lawName")).append("》").append(a.optString("text")).append('\n');
                 }
-                String sys = "你是中国大陆执法办案助手，面向基层民警与监管场所民警。请根据案情和下列条文（涉及服刑罪犯管理时优先依据《监狱法》《监狱提请减刑假释工作程序规定》《人民警察使用警械和武器条例》），用简体中文分点回答：1) 可能涉嫌的罪名或违法行为及对应的法律条款（只引用下列条文或你确信的现行条文，不确定的注明「需核对」）；2) 本案应遵循的办案程序与强制措施要点；3) 各环节法定期限；4) 应固定的证据清单；5) 容易出错的程序风险提示。案情类型：" + kinds.get(kindIdx) + "。条文：\n" + ctx;
+                String sys = "你是中国大陆执法办案助手，面向基层民警与监管场所民警。请根据案情和下列条文（涉及服刑罪犯时优先依据《监狱法》《刑事诉讼法》执行编、《监狱提请减刑假释工作程序规定》《监狱教育改造工作规定》《人民警察使用警械和武器条例》；劳动生产事项参照《监狱法》劳动改造章节与国家劳动安全规定），用简体中文分点回答：1) 可能涉嫌的罪名或违法行为及对应的法律条款（只引用下列条文或你确信的现行条文，不确定的注明「需核对」）；2) 本案应遵循的办案程序与强制措施要点；3) 各环节法定期限；4) 应固定的证据清单；5) 容易出错的程序风险提示。案情类型：" + kinds.get(kindIdx) + "。条文：\n" + ctx;
                 LLMClient.get(c).ask(sys, "案情：" + text, (res, err) -> {
                     if (c == null) return;
                     requireActivity().runOnUiThread(() -> {
