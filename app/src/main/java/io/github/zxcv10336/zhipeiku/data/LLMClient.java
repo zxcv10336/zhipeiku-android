@@ -54,7 +54,13 @@ public class LLMClient {
 
     /** 描述困境 → 结构化分析。失败时回调 error，由界面回退到本地规则结果。 */
     public void analyze(String text, JSONObject localRef, String retrievedContext, AIResult cb) {
+        analyze(text, localRef, retrievedContext, ScenarioEngine.looksLikePrison(text), cb);
+    }
+
+    /** 狱内执法视角：从事件定性、民警权限、程序、权利保障、现场处置、报告、自身风险多角度分析。 */
+    public void analyze(String text, JSONObject localRef, String retrievedContext, boolean prison, AIResult cb) {
         if (!enabled()) { cb.onResult(null, new Exception("未配置大模型")); return; }
+        if (prison) { analyzePrison(text, localRef, retrievedContext, cb); return; }
         StringBuilder sys = new StringBuilder();
         sys.append("你是中国法律实务助手。用户会描述一个现实法律困境，请基于中国大陆现行有效法律给出可操作的分析。")
            .append("只输出一个 JSON 对象，不要输出 Markdown 代码块或其他文字。字段：\n")
@@ -91,6 +97,69 @@ public class LLMClient {
             } catch (Exception e) {
                 cb.onResult(null, e);
             }
+        });
+    }
+
+    private void analyzePrison(String text, JSONObject localRef, String retrievedContext, AIResult cb) {
+        StringBuilder sys = new StringBuilder();
+        sys.append("你是中国监狱人民警察的执法分析助手。用户是监狱民警，会描述工作中实际遇到的情况（涉及罪犯、家属、同事或自身）。")
+           .append("请站在监狱民警的角度，基于中国大陆现行有效的《刑法》《刑事诉讼法》《监狱法》《人民警察法》及司法部规定，从多个角度给出可以直接执行的分析。")
+           .append("只输出一个 JSON 对象，不要输出 Markdown 代码块或其他文字。字段：\n")
+           .append("summary(字符串，200字内：这是什么性质的事件、最要紧的三件事)，")
+           .append("riskLevel(整数1-3，1=按常规程序办理，2=需报告并注意程序，3=紧急/可能涉刑或涉事故)，")
+           .append("issues(数组，每项{aspect:角度, text:分析}，角度从“事件定性/罪犯法律责任/民警职权与程序/罪犯权利保障/事故与责任”中按需选取，3-6条)，")
+           .append("laws(数组，每项{law:法规简称,article:条号整数,note:适用说明}，最多8条，条号必须准确，不确定填0)，")
+           .append("onsite(字符串数组，现场处置步骤，按时间顺序，每条以“时间：动作”格式，如“0–1分钟：…”，5-8条)，")
+           .append("reports(字符串数组，需要报告或报请的对象、时限和内容，2-4条)，")
+           .append("evidence(字符串数组，需要固定的证据与记录，4-7条)，")
+           .append("selfRisk(字符串数组，民警自身容易踩的红线与防范，3-5条)，")
+           .append("warnings(字符串数组，常见误区与注意事项，3-5条)，")
+           .append("limitation(字符串，相关期限/时效提示)。\n")
+           .append("要求：区分“罪犯违纪”与“又犯罪”的处理路径；民警使用戒具、警械、搜查、惩戒必须写明法律依据和审批程序；")
+           .append("不得建议任何法外处置、体罚、变相处罚或隐瞒事故的内容；条号只引用你确定的内容。\n")
+           .append("参考：本地规则引擎匹配到的狱内执法场景如下，法条与处置要点可优先采用，可补充但不得编造条号：\n")
+           .append(localRef == null ? "" : localRef.toString());
+        if (retrievedContext != null && !retrievedContext.isEmpty()) {
+            sys.append("\n以下是从法规库全文检索到的相关条文，引用时以条文原文为准：\n").append(retrievedContext);
+        }
+        JSONObject body = new JSONObject();
+        try {
+            JSONArray msgs = new JSONArray();
+            msgs.put(new JSONObject().put("role", "system").put("content", sys.toString()));
+            msgs.put(new JSONObject().put("role", "user").put("content", "情况描述：" + text));
+            body.put("model", model()).put("messages", msgs).put("temperature", 0.2).put("stream", false);
+        } catch (Exception ignored) {}
+        Net.postJson(base() + "/chat/completions", body.toString(), (resp, err) -> {
+            if (err != null) { cb.onResult(null, err); return; }
+            try {
+                String content = new JSONObject(resp).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
+                JSONObject parsed = extract(content);
+                if (parsed == null) parsed = new JSONObject().put("mode", "ai_text").put("text", content);
+                else {
+                    parsed.put("mode", "ai").put("prison", true);
+                    for (String k : new String[]{"issues", "onsite", "reports", "selfRisk"}) if (!parsed.has(k)) parsed.put(k, new JSONArray());
+                }
+                cb.onResult(parsed, null);
+            } catch (Exception e) { cb.onResult(null, e); }
+        });
+    }
+
+    /** 多轮追问：system + 历史轮次（[{role,content}]，不含 system），返回 {mode:"ai_text", text}。 */
+    public void chat(String system, JSONArray turns, AIResult cb) {
+        if (!enabled()) { cb.onResult(null, new Exception("未配置大模型")); return; }
+        JSONObject body = new JSONObject();
+        try {
+            JSONArray msgs = new JSONArray();
+            msgs.put(new JSONObject().put("role", "system").put("content", system));
+            for (int i = 0; i < turns.length(); i++) msgs.put(turns.getJSONObject(i));
+            body.put("model", model()).put("messages", msgs).put("temperature", 0.2).put("stream", false);
+        } catch (Exception ignored) {}
+        Net.postJson(base() + "/chat/completions", body.toString(), (resp, err) -> {
+            if (err != null) { cb.onResult(null, err); return; }
+            try {
+                String content = new JSONObject(resp).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
+                cb.onResult(new JSONObject().put("mode", "ai_text").put("text", content), null);
+            } catch (Exception e) { cb.onResult(null, e); }
         });
     }
 

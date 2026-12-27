@@ -7,6 +7,8 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -14,6 +16,9 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.fragment.app.FragmentActivity;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -32,6 +37,13 @@ public class AnalysisActivity extends FragmentActivity {
     private TextView aiState;
     private TextView aiLabel;
     private JSONArray retrieved;
+    private String mode = "auto";           // auto / prison / general
+    private boolean prison;                 // 当前结果是否为狱内执法视角
+    private JSONArray turns = new JSONArray();  // 追问历史（不含 system）
+    private LinearLayout followBox;
+    private TextView aiBusy;                // 追问时的等待提示
+    private static final String[] MODES = {"自动", "狱内执法", "一般法律"};
+    private static final String[] MODE_KEYS = {"auto", "prison", "general"};
 
     public static void start(Context c, String text) {
         c.startActivity(new Intent(c, AnalysisActivity.class).putExtra("text", text));
@@ -83,6 +95,15 @@ public class AnalysisActivity extends FragmentActivity {
         bottomRow.addView(aiBtn, alp);
 
 
+        // 视角切换：自动按描述判断；也可手动指定「狱内执法」或「一般法律」
+        LinearLayout modeRow = G.row(this);
+        modeRow.setGravity(Gravity.CENTER_VERTICAL);
+        modeRow.addView(G.text(this, "分析视角", 13, true, R.color.ink_2), G.lm(modeRow, -2, -2, 0, 0, 10, 0));
+        final LinearLayout[] modeHolder = {G.row(this)};
+        drawModes(modeHolder[0]);
+        modeRow.addView(modeHolder[0], new LinearLayout.LayoutParams(-2, -2));
+        col.addView(modeRow, G.lm(modeRow, 0, -2, 0, 4, 0, 12));
+
         TextView query = G.text(this, text, 15, false, R.color.ink_2);
         query.setLineSpacing(G.dp(this, 4), 1f);
         G.pad(query, 16, 12, 16, 12);
@@ -100,7 +121,7 @@ public class AnalysisActivity extends FragmentActivity {
         sc.post(() -> sc.fullScroll(View.FOCUS_UP));
 
         // 流程：本地规则 → 全库检索 → 大模型
-        JSONObject local = ScenarioEngine.get(this).analyzeToResult(text);
+        JSONObject local = ScenarioEngine.get(this).analyzeToResult(text, mode);
         render(local, false);
         new Thread(() -> {
             JSONArray r = LawLibrary.get(this).retrieve(text, 14);
@@ -108,6 +129,29 @@ public class AnalysisActivity extends FragmentActivity {
             Store.get(this).addHistory(text, local, "local");
             if (LLMClient.get(this).enabled()) runAI();
         }).start();
+    }
+
+    private void drawModes(LinearLayout holder) {
+        holder.removeAllViews();
+        for (int i = 0; i < MODES.length; i++) {
+            final int fi = i;
+            boolean on = MODE_KEYS[i].equals(mode);
+            TextView p = G.text(this, MODES[i], 13, on, on ? R.color.glass3 : R.color.ink_2);
+            p.setGravity(Gravity.CENTER);
+            p.setPadding(G.dp(this, 14), G.dp(this, 7), G.dp(this, 14), G.dp(this, 7));
+            p.setBackground(on ? G.grad(this, R.color.accent, R.color.accent_2, 315, 20) : G.glass(this, 1, 20));
+            p.setForeground(G.ripple(this, 20));
+            holder.addView(p, G.lm(p, -2, -2, 0, 0, 8, 0));
+            p.setOnClickListener(v -> {
+                if (MODE_KEYS[fi].equals(mode)) return;
+                mode = MODE_KEYS[fi];
+                turns = new JSONArray();
+                drawModes(holder);
+                JSONObject local = ScenarioEngine.get(this).analyzeToResult(text, mode);
+                render(local, false);
+                if (LLMClient.get(this).enabled()) runAI(); else aiState.setText("未配置大模型，当前为本地规则结果");
+            });
+        }
     }
 
     private void runAI() {
@@ -125,14 +169,18 @@ public class AnalysisActivity extends FragmentActivity {
             JSONObject a = retrieved.optJSONObject(i);
             ctx.append("《").append(a.optString("lawName")).append("》").append(a.optString("text")).append('\n');
         }
-        LLMClient.get(this).analyze(text, local, ctx.toString(), (res, err) -> runOnUiThread(() -> {
+        final boolean prisonMode = "prison".equals(mode) || ("auto".equals(mode) && ScenarioEngine.looksLikePrison(text));
+        aiState.setText(prisonMode ? "正在按狱内执法视角结合全库条文分析…" : "正在结合全库条文分析…");
+        LLMClient.get(this).analyze(text, local, ctx.toString(), prisonMode, (res, err) -> runOnUiThread(() -> {
             aiBtn.setEnabled(true);
             aiBtn.setAlpha(1f);
             if (err != null || res == null) { aiState.setText("大模型调用失败，已保留本地结果：" + (err == null ? "" : err.getMessage())); return; }
             if ("ai_text".equals(res.optString("mode"))) {
                 body.removeAllViews();
+                body.removeAllViews();
                 section("AI 分析");
                 addPara(res.optString("text"), 17);
+                addFollowUp();
                 aiState.setText("AI 分析 · 自由文本");
                 return;
             }
@@ -166,6 +214,31 @@ public class AnalysisActivity extends FragmentActivity {
             for (int i = 0; i < matched.length(); i++) mj.append(i > 0 ? "、" : "").append(matched.optString(i));
             TextView m = G.text(this, "识别依据：" + mj, 12, false, R.color.ink_3);
             body.addView(m, G.lm(m, 0, -1, 0, 0, 0, 0));
+        }
+
+        prison = r.optBoolean("prison", false);
+
+        // 涉及的法律问题（多角度）
+        JSONArray issues = r.optJSONArray("issues");
+        if (issues != null && issues.length() > 0) {
+            body.addView(G.label(this, "涉及的法律问题"), sectionLp(false));
+            LinearLayout ib = G.col(this);
+            G.glassView(ib, 1, 20);
+            G.pad(ib, 14, 6, 14, 6);
+            body.addView(ib, G.lm(ib, 0, -1, 0, 10, 0, 0));
+            for (int i = 0; i < issues.length(); i++) {
+                JSONObject it = issues.optJSONObject(i);
+                if (it == null) continue;
+                LinearLayout row = G.row(this);
+                G.pad(row, 0, 8, 0, 8);
+                TextView asp = G.tag(this, it.optString("aspect"), R.color.accent);
+                asp.setTextSize(11);
+                row.addView(asp, new LinearLayout.LayoutParams(-2, -2) {{ setMargins(0, G.dp(AnalysisActivity.this, 2), G.dp(AnalysisActivity.this, 10), 0); }});
+                TextView tx = G.text(this, it.optString("text"), 14, false, R.color.ink_2);
+                tx.setLineSpacing(G.dp(this, 3), 1f);
+                row.addView(tx, new LinearLayout.LayoutParams(0, -2, 1f));
+                ib.addView(row);
+            }
         }
 
         // 法条
@@ -205,10 +278,11 @@ public class AnalysisActivity extends FragmentActivity {
             }
         }
 
-        // 步骤时间线
-        JSONArray steps = r.optJSONArray("steps");
+        // 步骤时间线：狱内执法有现场处置用现场处置，否则用处理步骤
+        JSONArray onsite = r.optJSONArray("onsite");
+        JSONArray steps = (onsite != null && onsite.length() > 0) ? onsite : r.optJSONArray("steps");
         if (steps != null && steps.length() > 0) {
-            body.addView(G.label(this, "处理步骤"), sectionLp(false));
+            body.addView(G.label(this, onsite != null && onsite.length() > 0 ? "现场处置" : "处理步骤"), sectionLp(false));
             LinearLayout tl = G.row(this);
             body.addView(tl, G.lm(tl, 0, -1, 0, 12, 0, 0));
             LinearLayout dots = G.col(this);
@@ -228,6 +302,23 @@ public class AnalysisActivity extends FragmentActivity {
                 TextView s = G.text(this, steps.optString(i), 15, false, R.color.ink);
                 s.setLineSpacing(G.dp(this, 3), 1f);
                 texts.addView(s, G.lm(s, 0, -1, 0, 2, 0, last ? 0 : 16));
+            }
+        }
+
+        // 报告与报请
+        JSONArray reps = r.optJSONArray("reports");
+        if (reps != null && reps.length() > 0) {
+            body.addView(G.label(this, "报告与报请"), sectionLp(false));
+            for (int i = 0; i < reps.length(); i++) {
+                LinearLayout w = G.row(this);
+                G.pad(w, 0, 5, 0, 5);
+                View rule = new View(this);
+                rule.setBackground(G.rule(this, true));
+                w.addView(rule, G.lm(rule, 3, -1, 0, 3, 12, 3));
+                TextView t = G.text(this, reps.optString(i), 14, false, R.color.ink);
+                t.setLineSpacing(G.dp(this, 3), 1f);
+                w.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+                body.addView(w);
             }
         }
 
@@ -261,6 +352,44 @@ public class AnalysisActivity extends FragmentActivity {
             }
         }
 
+        // 民警自身风险
+        JSONArray sr = r.optJSONArray("selfRisk");
+        if (sr != null && sr.length() > 0) {
+            body.addView(G.label(this, "民警自身风险"), sectionLp(false));
+            LinearLayout box = G.col(this);
+            G.glassView(box, 1, 20);
+            G.pad(box, 14, 10, 14, 10);
+            body.addView(box, G.lm(box, 0, -1, 0, 10, 0, 0));
+            for (int i = 0; i < sr.length(); i++) {
+                LinearLayout w = G.row(this);
+                G.pad(w, 0, 6, 0, 6);
+                View rule = new View(this);
+                rule.setBackground(G.tinted(this, R.color.danger, 2));
+                w.addView(rule, G.lm(rule, 3, -1, 0, 3, 12, 3));
+                TextView t = G.text(this, sr.optString(i), 14, false, R.color.ink);
+                t.setLineSpacing(G.dp(this, 3), 1f);
+                w.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+                box.addView(w);
+            }
+        }
+
+        // 相关工具（狱内执法视角）
+        if (prison && r.optJSONArray("issues") != null) {
+            body.addView(G.label(this, "相关工具"), sectionLp(false));
+            FlowLayout tools = new FlowLayout(this);
+            String[] tn = {"期限计算", "文书要点", "办案助手", "减刑假释", "罪名与红线", "工作要点"};
+            int[] tid = {0, 2, 3, 4, 5, 6};
+            for (int i = 0; i < tn.length; i++) {
+                final int tool = tid[i];
+                TextView t = G.tag(this, tn[i], R.color.ink);
+                t.setForeground(G.ripple(this, 20));
+                t.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class)
+                        .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tool", tool)));
+                tools.addView(t, tagLp());
+            }
+            body.addView(tools, G.lm(tools, 0, -1, 0, 12, 0, 0));
+        }
+
         // 候选场景
         JSONArray cand = r.optJSONArray("candidates");
         if (cand != null && cand.length() > 0 && !ai) {
@@ -280,6 +409,141 @@ public class AnalysisActivity extends FragmentActivity {
         retBox.setTag("retrieved");
         body.addView(retBox);
         if (retrieved != null) renderRetrieved(retrieved);
+
+        // 追问区：对同一情况继续提问，保留上下文
+        addFollowUp();
+        // 已有的追问记录重新挂回去
+        for (int i = 0; i < turns.length(); i++) {
+            JSONObject t = turns.optJSONObject(i);
+            if (t == null || !"user".equals(t.optString("role"))) continue;
+            addQuestion(t.optString("content"));
+            if (i + 1 < turns.length() && "assistant".equals(turns.optJSONObject(i + 1).optString("role"))) addAnswer(turns.optJSONObject(i + 1).optString("content"));
+        }
+    }
+
+    // ---------- 追问 ----------
+
+    private void addFollowUp() {
+        followBox = G.col(this);
+        followBox.setTag("follow");
+        body.addView(followBox);
+        followBox.addView(G.label(this, "继续追问"), sectionLp(false));
+        TextView hint = G.text(this, LLMClient.get(this).enabled() ? "基于上面的分析继续问，比如现场怎么做、向谁报告、自己会不会被追责。" : "追问需要大模型，先到「我的 → 大模型接口」配置密钥。", 12, false, R.color.ink_3);
+        followBox.addView(hint, G.lm(hint, 0, -2, 0, 0, 0, 8));
+        if (LLMClient.get(this).enabled()) {
+            FlowLayout quick = new FlowLayout(this);
+            String[] qs = prison
+                    ? new String[]{"现场第一步该做什么", "需要向谁报告，多长时间内", "哪些证据必须当场固定", "我这样做会不会被追责", "可能涉及哪些罪名和条文"}
+                    : new String[]{"我第一步该做什么", "需要准备哪些证据", "会承担什么责任", "有没有时间限制"};
+            for (final String q : qs) {
+                TextView t = G.tag(this, q, R.color.accent);
+                t.setForeground(G.ripple(this, 20));
+                t.setOnClickListener(v -> sendFollowUp(q));
+                quick.addView(t, tagLp());
+            }
+            followBox.addView(quick, G.lm(quick, 0, -2, 0, 0, 0, 10));
+        }
+        LinearLayout row = G.row(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        G.glassView(row, 1, 24);
+        final EditText input = new EditText(this);
+        input.setTypeface(Th.typeface(false));
+        input.setBackground(null);
+        input.setHint("继续问…");
+        input.setHintTextColor(G.col(this, R.color.ink_3));
+        input.setTextColor(G.col(this, R.color.ink));
+        input.setTextSize(14);
+        input.setSingleLine(true);
+        input.setImeOptions(EditorInfo.IME_ACTION_SEND);
+        input.setPadding(G.dp(this, 16), 0, G.dp(this, 4), 0);
+        row.addView(input, new LinearLayout.LayoutParams(0, G.dp(this, 48), 1f));
+        FrameLayout send = G.circleBtn(this, R.drawable.ic_s_send, 40, R.color.accent, () -> {
+            String q = input.getText().toString().trim();
+            if (!q.isEmpty()) { input.setText(""); sendFollowUp(q); }
+        });
+        row.addView(send, G.lm(send, -2, -2, 0, 0, 6, 0));
+        followBox.addView(row, G.lm(row, 0, -2, 0, 0, 0, 6));
+        aiBusy = G.text(this, "", 12, false, R.color.ink_3);
+        followBox.addView(aiBusy);
+    }
+
+    private String followSystem() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(prison
+                ? "你是中国监狱人民警察的执法分析助手。用户是监狱民警，正在就一个工作中遇到的情况继续追问。"
+                : "你是中国法律实务助手，用户正在就一个现实法律困境继续追问。")
+          .append("请基于中国大陆现行有效法律，结合前面的分析直接回答问题，先给结论，再给依据和可执行的做法；引用法律条号必须准确，不确定就不要写条号。")
+          .append("用短段落或条目作答，不用 Markdown 标题，总字数不超过 500 字。");
+        if (prison) sb.append("不得建议任何法外处置、体罚、变相处罚或隐瞒事故的内容；涉及民警权限、戒具、搜查、惩戒、报告的，要写明法律依据和审批程序。");
+        sb.append("\n\n【用户最初描述】").append(text);
+        sb.append("\n\n【法规库检索到的相关条文（引用以原文为准）】");
+        if (retrieved != null) {
+            int n = 0;
+            for (int i = 0; i < retrieved.length() && n < 6000; i++) {
+                JSONObject a = retrieved.optJSONObject(i);
+                String one = "《" + a.optString("lawName") + "》" + a.optString("text");
+                sb.append('\n').append(one); n += one.length();
+            }
+        }
+        return sb.toString();
+    }
+
+    private void sendFollowUp(String q) {
+        if (!LLMClient.get(this).enabled()) {
+            android.widget.Toast.makeText(this, "先配置大模型接口", 0).show();
+            startActivity(new Intent(this, SettingsActivity.class));
+            return;
+        }
+        try { turns.put(new JSONObject().put("role", "user").put("content", q)); } catch (Exception ignored) {}
+        addQuestion(q);
+        aiBusy.setText("正在结合条文思考…");
+        DotsLoader dots = new DotsLoader(this);
+        final LinearLayout holder = G.col(this);
+        holder.addView(dots, G.lm(dots, -2, -2, 0, 0, 0, 12));
+        body.addView(holder, G.lm(holder, 0, -2, 0, 10, 0, 0));
+        moveFollowBoxToEnd();
+        LLMClient.get(this).chat(followSystem(), turns, (res, err) -> runOnUiThread(() -> {
+            aiBusy.setText("");
+            body.removeView(holder);
+
+            String ans = err == null && res != null ? res.optString("text") : null;
+            if (ans == null || ans.isEmpty()) ans = "追问失败：" + (err == null ? "无返回" : err.getMessage()) + "。可以稍后重试，或换个问法。";
+            try { turns.put(new JSONObject().put("role", "assistant").put("content", ans)); } catch (Exception ignored) {}
+            addAnswer(ans);
+        }));
+    }
+
+    private void addQuestion(String q) {
+        moveFollowBoxToEnd();
+        TextView t = G.text(this, "追问：" + q, 13, true, R.color.ink_3);
+        t.setLineSpacing(G.dp(this, 3), 1f);
+        body.addView(t, G.lm(t, 0, -2, 0, 6, 0, 8));
+    }
+
+    private void addAnswer(String a) {
+        moveFollowBoxToEnd();
+        LinearLayout box = G.col(this);
+        G.glassView(box, 1, 20);
+        G.pad(box, 14, 12, 14, 12);
+        TextView h = G.text(this, prison ? "解答 · 执法视角" : "解答", 11, true, R.color.accent);
+        box.addView(h, G.lm(h, -2, -2, 0, 0, 0, 6));
+        for (String line : a.split("\n")) {
+            String l = line.trim();
+            if (l.isEmpty()) continue;
+            if (l.startsWith("-") || l.startsWith("•") || l.startsWith("*")) l = "· " + l.substring(1).trim();
+            TextView p = G.text(this, l, 15, false, R.color.ink);
+            p.setLineSpacing(G.dp(this, 5), 1f);
+            box.addView(p, G.lm(p, 0, -2, 0, 2, 0, 2));
+        }
+        body.addView(box, G.lm(box, 0, -1, 0, 0, 0, 16));
+    }
+
+    /** 追问输入框始终在正文最后。 */
+    private void moveFollowBoxToEnd() {
+        if (followBox != null && followBox.getParent() == body) {
+            body.removeView(followBox);
+            body.addView(followBox);
+        }
     }
 
     private void renderRetrieved(JSONArray r) {

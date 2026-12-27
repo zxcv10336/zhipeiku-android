@@ -1,5 +1,6 @@
 package io.github.zxcv10336.zhipeiku.ui;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -49,10 +50,25 @@ public class MainActivity extends FragmentActivity {
 
         setContentView(root);
         home.refreshAccount();
+        if (getIntent() != null && getIntent().hasExtra("tool")) openToolFromIntent(getIntent());
 
         getSupportFragmentManager().addOnBackStackChangedListener(() -> {
             if (getSupportFragmentManager().getBackStackEntryCount() == 0) hideSheet();
         });
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.hasExtra("tool")) openToolFromIntent(intent);
+    }
+
+    /** 从分析页“相关工具”跳转：回到首页并打开对应狱警工具面板。 */
+    private void openToolFromIntent(Intent intent) {
+        final int t = intent.getIntExtra("tool", 0);
+        intent.removeExtra("tool");
+        home.postDelayed(() -> openSheet(new ToolsSheet(t)), 120);
     }
 
     public void openSheet(Fragment f) {

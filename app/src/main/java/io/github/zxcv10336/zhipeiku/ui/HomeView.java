@@ -57,7 +57,7 @@ public class HomeView extends ScrollView {
         head.addView(settings, slp);
 
         // 大标题
-        TextView h1 = G.text(c, "遇到法律问题，\n把情况说清楚就行。", 30, true, R.color.ink);
+        TextView h1 = G.text(c, "遇到什么情况，\n把现场说清楚就行。", 30, true, R.color.ink);
         h1.setLineSpacing(G.dp(c, 6), 1f);
         col.addView(h1, G.lm(h1, -1, -1, 0, 30, 0, 0));
 
@@ -69,7 +69,7 @@ public class HomeView extends ScrollView {
             G.pad(tip, 14, 8, 6, 8);
             tip.setBackground(G.glass(c, 1, 20));
             tip.setElevation(G.dp(c, 4));
-            TextView tt = G.text(c, "把情况说清楚，我会给出结论、适用法条、处理步骤和证据清单。", 12, false, R.color.ink_2);
+            TextView tt = G.text(c, "描述现场情况，我会从事件定性、涉及的法律问题、现场处置、报告与证据几个方面分析，还能继续追问。", 12, false, R.color.ink_2);
             tt.setLineSpacing(G.dp(c, 2), 1f);
             tip.addView(tt, new LinearLayout.LayoutParams(0, -2, 1f));
             FrameLayout tipClose = G.circleBtn(c, R.drawable.ic_s_close, 32, R.color.ink_3, () -> {
@@ -88,7 +88,7 @@ public class HomeView extends ScrollView {
         EditText input = new EditText(c);
         input.setTypeface(Th.typeface(false));
         input.setBackground(null);
-        input.setHint("说说你的情况");
+        input.setHint("例如：罪犯在劳动现场与他人发生冲突…");
         input.setHintTextColor(G.col(c, R.color.ink_3));
         input.setTextColor(G.col(c, R.color.ink));
         input.setTextSize(16);

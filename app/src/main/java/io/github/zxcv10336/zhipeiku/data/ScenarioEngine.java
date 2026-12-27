@@ -54,12 +54,30 @@ public class ScenarioEngine {
         return new ArrayList<>(g.keySet());
     }
 
-    /** 关键词加权匹配，返回得分大于 0 的场景（按得分降序）。 */
-    public List<Hit> analyze(String text) {
+    public static final String PRISON_GROUP = "狱内执法";
+    private static final String[] PRISON_WORDS = {"罪犯", "犯人", "监区", "狱内", "监狱", "民警", "服刑", "囚", "在押", "禁闭", "监室", "劳动现场", "包夹"};
+
+    /** 自动判断描述是否属于狱内执法场景。 */
+    public static boolean looksLikePrison(String text) {
+        if (text == null) text = "";
+        int n = 0;
+        for (String w : PRISON_WORDS) if (text.contains(w)) n++;
+        return n >= 1;
+    }
+
+    /** 关键词加权匹配，返回得分大于 0 的场景（按得分降序）。mode：auto / prison / general。 */
+    public List<Hit> analyze(String text) { return analyze(text, "auto"); }
+
+    public List<Hit> analyze(String text, String mode) {
         List<Hit> hits = new ArrayList<>();
         if (text == null) text = "";
+        if (mode == null) mode = "auto";
         String t = text.toLowerCase();
+        boolean prisonBias = "prison".equals(mode) || ("auto".equals(mode) && looksLikePrison(text));
         for (JSONObject o : scenarios) {
+            boolean isPrison = PRISON_GROUP.equals(o.optString("group"));
+            if ("prison".equals(mode) && !isPrison) continue;
+            if ("general".equals(mode) && isPrison) continue;
             Hit h = new Hit();
             h.scenario = o;
             JSONArray kws = o.optJSONArray("keywords");
@@ -75,6 +93,7 @@ public class ScenarioEngine {
                 }
             }
             // 单个弱关键词（权重≤1）不足以判定情形，避免“社保”落到“未签合同”这类误判
+            if (isPrison && prisonBias) h.score += 2;
             if (h.score >= 2) hits.add(h);
         }
         Collections.sort(hits, (a, b) -> b.score - a.score);
@@ -95,20 +114,28 @@ public class ScenarioEngine {
              .put("warnings", o.optJSONArray("warnings"))
              .put("limitation", o.optString("limitation"))
              .put("caseKeys", o.optJSONArray("caseKeys") == null ? new JSONArray() : o.optJSONArray("caseKeys"))
+             .put("issues", o.optJSONArray("issues") == null ? new JSONArray() : o.optJSONArray("issues"))
+             .put("onsite", o.optJSONArray("onsite") == null ? new JSONArray() : o.optJSONArray("onsite"))
+             .put("reports", o.optJSONArray("reports") == null ? new JSONArray() : o.optJSONArray("reports"))
+             .put("selfRisk", o.optJSONArray("selfRisk") == null ? new JSONArray() : o.optJSONArray("selfRisk"))
+             .put("prison", PRISON_GROUP.equals(o.optString("group")))
              .put("mode", "local");
         } catch (Exception ignored) {}
         return r;
     }
 
-    public JSONObject analyzeToResult(String text) {
-        List<Hit> hits = analyze(text);
+    public JSONObject analyzeToResult(String text) { return analyzeToResult(text, "auto"); }
+
+    public JSONObject analyzeToResult(String text, String mode) {
+        List<Hit> hits = analyze(text, mode);
         JSONObject r = new JSONObject();
         try {
             if (hits.isEmpty()) {
                 r.put("summary", "未能从描述中识别出明确的困境类型。你可以补充时间、人物、对方行为和你的诉求，或在「常见困境」中选择最接近的场景；配置大模型后也可以获得更有针对性的分析。")
                  .put("laws", new JSONArray()).put("steps", new JSONArray()).put("evidence", new JSONArray())
                  .put("warnings", new JSONArray()).put("limitation", "").put("riskLevel", 1)
-                 .put("mode", "local").put("candidates", new JSONArray());
+                 .put("mode", "local").put("candidates", new JSONArray()).put("prison", "prison".equals(mode));
+                if ("prison".equals(mode)) r.put("summary", "未能匹配到狱内执法场景。请补充时间、地点、涉及的罪犯或人员、现场行为和已经采取的措施；也可以从「狱警工具 → 监狱工作要点」按板块查看处置要点，或配置大模型后获得结合全库条文的分析。");
                 return r;
             }
             Hit top = hits.get(0);
